@@ -1,0 +1,2848 @@
+<!DOCTYPE html>
+<html lang="vi" data-type="software" data-radius="sharp">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="page-type" content="software" />
+<meta name="site-kind" content="software" />
+<meta name="description" content="Công cụ tính toán nồng độ mol, pha tạp Mo và cân bằng pH cho hệ dung dịch tiền chất Bi–V–Mo." />
+<title>Bi–V–Mo Solution Lab — Tính Nồng độ &amp; pH Pha chế</title>
+<style>
+  /* Palette: Frost and slate (cool-white-slate from taste-skill) — Zero violet, sharp instrument precision */
+  :root {
+    --bg: #f7f9fa;
+    --surface: #ffffff;
+    --surface-alt: #ecf0f2;
+    --surface-subtle: #f2f5f7;
+    --border: #d8e1e5;
+    --border-strong: #b8c7ce;
+    --ink: #1f3038;
+    --muted: #5d6b72;
+    --subtle: #7a8a92;
+    --accent: #0d7480;
+    --accent-hover: #0a5c66;
+    --accent-ink: #ffffff;
+    --accent-soft: #e6f3f5;
+
+    /* Semantic chemical accents (restrained, zero violet) */
+    --c-bi: #0d7480;
+    --c-v: #b45309;
+    --c-mo: #15803d;
+    --c-acid: #be123c;
+    --c-base: #1d4ed8;
+    --c-water: #0369a1;
+    --c-warn-bg: #fef9ec;
+    --c-warn-bd: #f0d38a;
+    --c-danger-bg: #fdf2f4;
+    --c-danger-bd: #f3c1cb;
+
+    --radius: 6px;
+    --radius-sm: 4px;
+    --wrap: 1320px;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .num, input[type="number"], code {
+    font-variant-numeric: tabular-nums;
+  }
+  code {
+    font-family: 'Cascadia Code', 'Consolas', ui-monospace, monospace;
+    font-size: 12px;
+    background: var(--surface-subtle);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+
+  /* Accessibility: Skip link & Focus */
+  .skip-link {
+    position: absolute;
+    left: -999px;
+    top: 8px;
+    z-index: 200;
+    background: var(--ink);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .skip-link:focus { left: 12px; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Top Instrument Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 60;
+  }
+  .header-inner {
+    max-width: var(--wrap);
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--ink);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .brand p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Live Telemetry Strip in Header */
+  .telemetry {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 6px 14px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+  }
+  .telemetry-item {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .telemetry-item .tk {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.01em;
+  }
+  .telemetry-item .tv {
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .telemetry-item .tv-accent { color: var(--accent); font-size: 14px; }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Buttons — One disciplined system */
+  button, select, input {
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .btn {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease), transform 0.12s var(--ease);
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-subtle); border-color: var(--ink); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0) scale(0.985); }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+  .btn-sm { height: 28px; padding: 0 9px; font-size: 12px; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn-ghost:hover { background: var(--surface-alt); border-color: transparent; color: var(--ink); transform: none; }
+
+  .icon { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* Main Container — Strict equal edges */
+  main {
+    max-width: var(--wrap);
+    margin: 0 auto;
+    padding: 24px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* Section Headers */
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .section-head-left {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .sec-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .section-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* Flat Precision Surface (max 2 boxes deep) */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .panel-pad { padding: 18px 20px; }
+
+  /* Grids */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid-working { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 0; }
+  .grid-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--border); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+  @media (max-width: 1100px) {
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-working { grid-template-columns: 1fr; }
+    .telemetry { display: none; }
+  }
+  @media (max-width: 720px) {
+    main { padding: 16px 14px 48px; }
+    .header-inner { padding: 10px 14px; }
+    .grid-2, .grid-kpi { grid-template-columns: 1fr; }
+  }
+
+  /* Stock Card */
+  .stock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-top: 3px solid var(--border-strong);
+  }
+  .stock-card.is-bi { border-top-color: var(--c-bi); }
+  .stock-card.is-v  { border-top-color: var(--c-v); }
+  .stock-card.is-mo { border-top-color: var(--c-mo); }
+
+  .stock-head {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .stock-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    margin: 0;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .stock-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+
+  .rxn-line {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2px 0;
+  }
+
+  .subhead {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  /* Stock Readout Footer (Hairline grid) */
+  .stock-stats {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-top: 1px solid var(--border);
+  }
+  .stock-stat {
+    background: var(--surface-subtle);
+    padding: 10px 14px;
+  }
+  .stock-stat .k { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .stock-stat .v { font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .stock-stat .sub { font-size: 11px; color: var(--subtle); margin-top: 1px; }
+
+  /* Form Controls */
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    display: block;
+  }
+  input[type="number"], input[type="text"], select {
+    width: 100%;
+    height: 34px;
+    padding: 0 9px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    transition: border-color 0.14s var(--ease);
+  }
+  input[type="number"]:hover, input[type="text"]:hover, select:hover { border-color: var(--ink); }
+  input[type="number"]:focus, input[type="text"]:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(13, 116, 128, 0.15);
+  }
+  input:disabled { background: var(--surface-alt); color: var(--subtle); cursor: not-allowed; }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 18px;
+    margin: 2px 0 0;
+  }
+
+  .input-unit { display: flex; align-items: stretch; }
+  .input-unit input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .input-unit .unit, .input-unit select {
+    border: 1px solid var(--border-strong);
+    border-left: none;
+    background: var(--surface-subtle);
+    color: var(--muted);
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    border-top-right-radius: var(--radius-sm);
+    border-bottom-right-radius: var(--radius-sm);
+    width: auto;
+    height: 34px;
+  }
+
+  .inline-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .inline-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .inline-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 720px) { .inline-4 { grid-template-columns: 1fr 1fr; } }
+
+  /* Config Row */
+  .config-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px;
+  }
+
+  /* Segmented Controls */
+  .seg {
+    display: inline-flex;
+    background: var(--surface-alt);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    padding: 5px 10px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background-color 0.14s var(--ease), color 0.14s var(--ease);
+  }
+  .seg button.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(31, 48, 56, 0.08);
+  }
+
+  /* Working Solution Split */
+  .work-left {
+    padding: 20px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  @media (max-width: 1100px) {
+    .work-left { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+  .work-right {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+
+  /* Hero pH Instrument Readout */
+  .ph-hero {
+    padding: 20px 22px 18px;
+    background: var(--surface-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ph-hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .ph-big {
+    font-size: clamp(2rem, 3vw, 2.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .ph-delta {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .ph-delta.up { border-color: #93c5fd; color: var(--c-base); background: #eff6ff; }
+  .ph-delta.down { border-color: #fda4af; color: var(--c-acid); background: #fff1f2; }
+
+  /* pH Scale Bar */
+  .ph-bar {
+    height: 8px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #9f1239 0%, #dc2626 14%, #d97706 28%, #65a30d 45%, #0d9488 60%, #0284c7 78%, #1e40af 100%);
+    position: relative;
+  }
+  .ph-marker {
+    position: absolute;
+    top: -4px;
+    width: 4px;
+    height: 16px;
+    background: var(--ink);
+    border-radius: 1px;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 2px #fff;
+    transition: left 0.18s var(--ease);
+  }
+  .ph-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--subtle);
+    margin-top: 5px;
+  }
+
+  /* KPI Grid Cells */
+  .kpi-cell {
+    background: var(--surface);
+    padding: 13px 16px;
+  }
+  .kpi-cell .k { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .kpi-cell .v { font-size: 17px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .kpi-cell .s { font-size: 11px; color: var(--subtle); margin-top: 1px; }
+
+  /* Addition Row inside Working Left */
+  .add-group {
+    padding: 12px 14px;
+    border-left: 3px solid var(--border-strong);
+    background: var(--surface-subtle);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .add-group.is-acid { border-left-color: var(--c-acid); }
+  .add-group.is-base { border-left-color: var(--c-base); }
+  .add-group.is-water { border-left-color: var(--c-water); }
+  .add-group.is-mo { border-left-color: var(--c-mo); }
+
+  .add-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Alerts */
+  .alert {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.4;
+  }
+  .alert-danger { background: var(--c-danger-bg); color: var(--c-acid); border: 1px solid var(--c-danger-bd); }
+  .alert-warn { background: var(--c-warn-bg); color: var(--c-v); border: 1px solid var(--c-warn-bd); }
+  .alert-ok { background: var(--accent-soft); color: var(--accent); border: 1px solid #b8dde2; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th, td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: nowrap;
+  }
+  th {
+    background: var(--surface-subtle);
+    font-weight: 700;
+    color: var(--muted);
+    font-size: 11.5px;
+    letter-spacing: 0.01em;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-subtle); }
+  tr.row-highlight { background: var(--accent-soft); font-weight: 700; }
+
+  /* Goal Seek Cards */
+  .gs-card {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .gs-card.is-primary {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .gs-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    padding: 0 18px;
+    background: var(--surface-subtle);
+    gap: 4px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 11px 14px;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.14s var(--ease), border-color 0.14s var(--ease);
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Chart */
+  .chart-frame {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    padding: 12px;
+  }
+  svg.chart-svg { width: 100%; height: auto; display: block; }
+
+  .check-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .check-inline input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    padding-bottom: 72px;
+  }
+  .footer-inner {
+    max-width: var(--wrap);
+    margin: 0 auto;
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  /* Interactive Beaker Visuals */
+  .beaker-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .beaker-svg-wrap {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .beaker-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .beaker-vol-big {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .beaker-cap-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .beaker-breakdown {
+    font-size: 11px;
+    color: var(--subtle);
+    line-height: 1.35;
+  }
+
+  /* Working Solution Hero + Beaker */
+  .work-hero-grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 18px;
+    align-items: center;
+  }
+  .work-beaker-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .comp-bar {
+    height: 8px;
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface-alt);
+    margin-top: 6px;
+  }
+  .comp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+  .comp-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .comp-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  @media (max-width: 720px) {
+    .work-hero-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Floating Done Bar */
+  .fab-done {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 85;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 14px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .fab-meta {
+    display: flex;
+    flex-direction: column;
+    font-size: 11px;
+    line-height: 1.25;
+    padding-right: 6px;
+    border-right: 1px solid rgba(255,255,255,0.16);
+  }
+  .fab-meta strong { font-size: 12.5px; color: #fff; }
+  .fab-meta span { color: #b8c7ce; }
+  .fab-btn-done {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.14s var(--ease), transform 0.12s var(--ease);
+  }
+  .fab-btn-done:hover { background: #108b99; transform: translateY(-1px); }
+  .fab-btn-done:active { transform: translateY(0) scale(0.98); }
+  .fab-btn-log {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255,255,255,0.2);
+    background: transparent;
+    color: #e2eaee;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 0.14s var(--ease);
+  }
+  .fab-btn-log:hover { background: rgba(255,255,255,0.1); }
+  .fab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  @media (max-width: 640px) {
+    .fab-done { left: 12px; right: 12px; bottom: 12px; justify-content: space-between; }
+    .fab-meta { display: none; }
+  }
+
+  /* Log Table Inline Inputs */
+  .log-input {
+    height: 26px !important;
+    padding: 0 6px !important;
+    font-size: 12px !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    min-width: 72px;
+  }
+  .log-input:hover, .log-input:focus {
+    border-color: var(--border-strong) !important;
+    background: var(--surface) !important;
+  }
+  .log-actions {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 78px;
+    right: 24px;
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; }
+  }
+
+  @media print {
+    header, footer, .no-print, .fab-done, input[type="range"], .tabs, #sweep-controls, #sec-goalseek { display: none !important; }
+    body { background: #fff; font-size: 10.5pt; }
+    main { max-width: 100%; padding: 0; gap: 16px; }
+    .panel, .stock-card { break-inside: avoid; border: 1px solid #999; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M8.5 14h7"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Bi–V–Mo Solution Lab</h1>
+        <p>Tính nồng độ mol, pha tạp Mo &amp; cân bằng pH — Dựa trên Pha chất-3.xlsx</p>
+      </div>
+    </div>
+
+    <div class="telemetry num" aria-label="Thông số mẫu hiện tại">
+      <div class="telemetry-item"><span class="tk">pH mẫu</span><span class="tv tv-accent" id="tel-ph">0.574</span></div>
+      <div class="telemetry-item"><span class="tk">[Bi³⁺]</span><span class="tv" id="tel-bi">10.65 mM</span></div>
+      <div class="telemetry-item"><span class="tk">[V⁵⁺]</span><span class="tv" id="tel-v">10.66 mM</span></div>
+      <div class="telemetry-item"><span class="tk">V tổng</span><span class="tv" id="tel-vtot">66.0 mL</span></div>
+    </div>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <!-- SECTION 01: GLOBAL CHEMISTRY -->
+  <section aria-labelledby="h-sec-1">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="sec-num">01</span>
+        <h2 id="h-sec-1">Thông số Acid HNO₃ gốc &amp; Chế độ Tính toán</h2>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="section-desc">Hiển thị pH:</span>
+          <div class="seg" id="seg-phmode" role="group" aria-label="Chế độ hiển thị pH">
+            <button type="button" data-val="rxn" class="active">Sau phản ứng</button>
+            <button type="button" data-val="nom">Danh nghĩa</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel panel-pad">
+      <div class="config-row">
+        <div class="field" style="min-width:190px;">
+          <label for="hno3-preset">Loại HNO₃ đặc sử dụng</label>
+          <select id="hno3-preset">
+            <option value="65">HNO₃ 65% (d = 1.39 g/mL)</option>
+            <option value="67">HNO₃ 67% (d = 1.41 g/mL)</option>
+            <option value="68">HNO₃ 68% (d = 1.41 g/mL)</option>
+            <option value="custom">Tùy chỉnh...</option>
+          </select>
+        </div>
+        <div class="field" style="width:130px;">
+          <label for="hno3-w">Nồng độ (% w/w)</label>
+          <div class="input-unit">
+            <input type="number" id="hno3-w" step="0.1" min="1" max="100" value="65" />
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="field" style="width:140px;">
+          <label for="hno3-d">Khối lượng riêng</label>
+          <div class="input-unit">
+            <input type="number" id="hno3-d" step="0.01" min="0.5" max="2" value="1.39" />
+            <span class="unit">g/mL</span>
+          </div>
+        </div>
+        <div class="field" style="width:155px;">
+          <label>C<sub>M</sub>(HNO₃ đặc)</label>
+          <div style="height:34px; padding:0 12px; border-radius:var(--radius-sm); background:var(--surface-subtle); border:1px solid var(--border); display:flex; align-items:center; font-weight:800; color:var(--c-acid);" class="num" id="out-hno3-cm">14.339 M</div>
+        </div>
+        <div style="margin-left:auto;">
+          <button class="btn btn-sm" id="btn-toggle-mm" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Khối lượng mol (M)
+          </button>
+        </div>
+      </div>
+
+      <div id="mm-panel" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+        <div class="inline-4">
+          <div class="field"><label for="mm-bi2o3">M(Bi₂O₃) [g/mol]</label><input type="number" id="mm-bi2o3" step="0.01" value="465.96" /></div>
+          <div class="field"><label for="mm-v2o5">M(V₂O₅) [g/mol]</label><input type="number" id="mm-v2o5" step="0.01" value="181.88" /></div>
+          <div class="field"><label for="mm-hno3">M(HNO₃) [g/mol]</label><input type="number" id="mm-hno3" step="0.01" value="63.01" /></div>
+          <div class="field"><label for="mm-mo">M(Na₂MoO₄·2H₂O) [g/mol]</label><input type="number" id="mm-mo" step="0.01" value="241.95" /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 02: STOCK SOLUTIONS -->
+  <section aria-labelledby="h-sec-2">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="sec-num">02</span>
+        <h2 id="h-sec-2">Dung dịch Nguồn (Bi, V, Mo)</h2>
+      </div>
+      <span class="section-desc">Thay đổi khối lượng, thể tích hoặc bổ sung HNO₃ / H₂O trực tiếp vào nguồn sẽ tự cập nhật sang dung dịch làm mẫu</span>
+    </div>
+
+    <div class="grid-3">
+      <!-- STOCK Bi -->
+      <article class="stock-card is-bi">
+        <div class="stock-head">
+          <h3 class="stock-title"><span class="dot" style="background:var(--c-bi);"></span>Dung dịch Nguồn Bi</h3>
+          <div style="display:flex; gap:4px;" class="no-print">
+            <button type="button" class="btn btn-sm" onclick="scaleStock('bi', 500)">500 mL</button>
+            <button type="button" class="btn btn-sm" onclick="scaleStock('bi', 100)">100 mL</button>
+            <button type="button" class="btn btn-sm" onclick="scaleStock('bi', 50)">50 mL</button>
+          </div>
+        </div>
+        <div class="stock-body">
+          <div class="rxn-line"><code>Bi₂O₃ + 6HNO₃ → 2Bi(NO₃)₃ + 3H₂O</code></div>
+          <div class="inline-3">
+            <div class="field">
+              <label for="bi-m">Bi₂O₃</label>
+              <div class="input-unit"><input type="number" id="bi-m" step="0.01" min="0" value="10.24" /><span class="unit">g</span></div>
+            </div>
+            <div class="field">
+              <label for="bi-vacid">HNO₃ đặc</label>
+              <div class="input-unit"><input type="number" id="bi-vacid" step="0.1" min="0" value="62.5" /><span class="unit">mL</span></div>
+            </div>
+            <div class="field">
+              <label for="bi-vwater">H₂O gốc</label>
+              <div class="input-unit"><input type="number" id="bi-vwater" step="0.5" min="0" value="437.5" /><span class="unit">mL</span></div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div>
+            <div class="subhead">
+              <span>Hiệu chỉnh thêm vào nguồn Bi</span>
+              <button type="button" class="btn btn-sm btn-ghost no-print" onclick="resetStockAdj('bi')">Đặt lại 0</button>
+            </div>
+            <div class="inline-2">
+              <div class="field">
+                <label for="bi-add-acid" style="color:var(--c-acid);">+ HNO₃ đặc</label>
+                <div class="input-unit"><input type="number" id="bi-add-acid" step="0.5" min="0" value="0" /><span class="unit">mL</span></div>
+                <input type="range" id="bi-add-acid-r" aria-label="Thêm HNO3 vào nguồn Bi" min="0" max="50" step="0.5" value="0" />
+              </div>
+              <div class="field">
+                <label for="bi-add-water" style="color:var(--c-water);">+ H₂O</label>
+                <div class="input-unit"><input type="number" id="bi-add-water" step="1" min="0" value="0" /><span class="unit">mL</span></div>
+                <input type="range" id="bi-add-water-r" aria-label="Thêm nước vào nguồn Bi" min="0" max="200" step="1" value="0" />
+              </div>
+            </div>
+          </div>
+          <div class="beaker-strip num">
+            <div class="beaker-svg-wrap" id="beaker-bi"></div>
+            <div class="beaker-meta">
+              <div class="beaker-cap-label" id="beaker-bi-cap">Cốc 1000 mL · 50%</div>
+              <div class="beaker-vol-big" id="beaker-bi-vol">500.0 mL</div>
+              <div class="beaker-breakdown" id="beaker-bi-sub">HNO₃ 62.5 + H₂O 437.5 mL</div>
+            </div>
+          </div>
+          <div id="alert-bi"></div>
+        </div>
+        <div class="stock-stats num">
+          <div class="stock-stat">
+            <div class="k">Tổng thể tích</div>
+            <div class="v" id="out-bi-vtot">500.0 mL</div>
+            <div class="sub" id="out-bi-mol">n(Bi³⁺) = 43.95 mmol</div>
+          </div>
+          <div class="stock-stat">
+            <div class="k">Nồng độ [Bi³⁺]</div>
+            <div class="v" style="color:var(--c-bi);" id="out-bi-c">0.08790 M</div>
+            <div class="sub" id="out-bi-cmM">87.90 mM</div>
+          </div>
+          <div class="stock-stat">
+            <div class="k">Nồng độ [H⁺]</div>
+            <div class="v" id="out-bi-ch">1.529 M</div>
+            <div class="sub" id="out-bi-ch-alt">Danh nghĩa: 1.792 M</div>
+          </div>
+          <div class="stock-stat">
+            <div class="k">pH nguồn Bi</div>
+            <div class="v" id="out-bi-ph">-0.184</div>
+            <div class="sub" id="out-bi-ph-alt">Danh nghĩa: -0.253</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- STOCK V -->
+      <article class="stock-card is-v">
+        <div class="stock-head">
+          <h3 class="stock-title"><span class="dot" style="background:var(--c-v);"></span>Dung dịch Nguồn V</h3>
+          <div style="display:flex; gap:4px;" class="no-print">
+            <button type="button" class="btn btn-sm" onclick="scaleStock('v', 500)">500 mL</button>
+            <button type="button" class="btn btn-sm" onclick="scaleStock('v', 100)">100 mL</button>
+            <button type="button" class="btn btn-sm" onclick="scaleStock('v', 50)">50 mL</button>
+          </div>
+        </div>
+        <div class="stock-body">
+          <div class="rxn-line" id="v-rxn-text"><code>V₂O₅ + 2HNO₃ → 2VO₂NO₃ + H₂O</code></div>
+          <div class="inline-3">
+            <div class="field">
+              <label for="v-m">V₂O₅</label>
+              <div class="input-unit"><input type="number" id="v-m" step="0.01" min="0" value="4.0" /><span class="unit">g</span></div>
+            </div>
+            <div class="field">
+              <label for="v-vacid">HNO₃ đặc</label>
+              <div class="input-unit"><input type="number" id="v-vacid" step="0.1" min="0" value="26.4" /><span class="unit">mL</span></div>
+            </div>
+            <div class="field">
+              <label for="v-vwater">H₂O gốc</label>
+              <div class="input-unit"><input type="number" id="v-vwater" step="0.5" min="0" value="473.6" /><span class="unit">mL</span></div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div>
+            <div class="subhead">
+              <span>Hiệu chỉnh thêm vào nguồn V</span>
+              <button type="button" class="btn btn-sm btn-ghost no-print" onclick="resetStockAdj('v')">Đặt lại 0</button>
+            </div>
+            <div class="inline-2">
+              <div class="field">
+                <label for="v-add-acid" style="color:var(--c-acid);">+ HNO₃ đặc</label>
+                <div class="input-unit"><input type="number" id="v-add-acid" step="0.5" min="0" value="0" /><span class="unit">mL</span></div>
+                <input type="range" id="v-add-acid-r" aria-label="Thêm HNO3 vào nguồn V" min="0" max="50" step="0.5" value="0" />
+              </div>
+              <div class="field">
+                <label for="v-add-water" style="color:var(--c-water);">+ H₂O</label>
+                <div class="input-unit"><input type="number" id="v-add-water" step="1" min="0" value="0" /><span class="unit">mL</span></div>
+                <input type="range" id="v-add-water-r" aria-label="Thêm nước vào nguồn V" min="0" max="200" step="1" value="0" />
+              </div>
+            </div>
+          </div>
+          <div class="beaker-strip num">
+            <div class="beaker-svg-wrap" id="beaker-v"></div>
+            <div class="beaker-meta">
+              <div class="beaker-cap-label" id="beaker-v-cap">Cốc 1000 mL · 50%</div>
+              <div class="beaker-vol-big" id="beaker-v-vol">500.0 mL</div>
+              <div class="beaker-breakdown" id="beaker-v-sub">HNO₃ 26.4 + H₂O 473.6 mL</div>
+            </div>
+          </div>
+          <div id="alert-v"></div>
+        </div>
+        <div class="stock-stats num">
+          <div class="stock-stat">
+            <div class="k">Tổng thể tích</div>
+            <div class="v" id="out-v-vtot">500.0 mL</div>
+            <div class="sub" id="out-v-mol">n(V⁵⁺) = 43.99 mmol</div>
+          </div>
+          <div class="stock-stat">
+            <div class="k">Nồng độ [V⁵⁺]</div>
+            <div class="v" style="color:var(--c-v);" id="out-v-c">0.08797 M</div>
+            <div class="sub" id="out-v-cmM">87.97 mM</div>
+          </div>
+          <div class="stock-stat">
+            <div class="k">Nồng độ [H⁺]</div>
+            <div class="v" id="out-v-ch">0.669 M</div>
+            <div class="sub" id="out-v-ch-alt">Danh nghĩa: 0.757 M</div>
+          </div>
+          <div class="stock-stat">
+            <div class="k">pH nguồn V</div>
+            <div class="v" id="out-v-ph">0.174</div>
+            <div class="sub" id="out-v-ph-alt">Danh nghĩa: 0.121</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- STOCK Mo -->
+      <article class="stock-card is-mo">
+        <div class="stock-head">
+          <h3 class="stock-title"><span class="dot" style="background:var(--c-mo);"></span>Dung dịch Pha tạp Mo</h3>
+          <div style="display:flex; gap:4px;" class="no-print">
+            <button type="button" class="btn btn-sm" onclick="scaleStock('mo', 100)">100 mL</button>
+            <button type="button" class="btn btn-sm" onclick="scaleStock('mo', 50)">50 mL</button>
+            <button type="button" class="btn btn-sm" onclick="scaleStock('mo', 25)">25 mL</button>
+          </div>
+        </div>
+        <div class="stock-body">
+          <div class="rxn-line"><code>Na₂MoO₄·2H₂O</code> hòa tan trong nước cất</div>
+          <div class="inline-2">
+            <div class="field">
+              <label for="mo-m">Na₂MoO₄·2H₂O</label>
+              <div class="input-unit"><input type="number" id="mo-m" step="0.01" min="0" value="0.8" /><span class="unit">g</span></div>
+            </div>
+            <div class="field">
+              <label for="mo-vwater">H₂O cất</label>
+              <div class="input-unit"><input type="number" id="mo-vwater" step="1" min="0.1" value="50" /><span class="unit">mL</span></div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div>
+            <div class="subhead">
+              <span>Pha loãng thêm nguồn Mo</span>
+              <button type="button" class="btn btn-sm btn-ghost no-print" onclick="resetStockAdj('mo')">Đặt lại 0</button>
+            </div>
+            <div class="field">
+              <label for="mo-add-water" style="color:var(--c-water);">+ H₂O pha loãng</label>
+              <div class="input-unit"><input type="number" id="mo-add-water" step="1" min="0" value="0" /><span class="unit">mL</span></div>
+              <input type="range" id="mo-add-water-r" aria-label="Thêm nước vào nguồn Mo" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+          <div class="beaker-strip num">
+            <div class="beaker-svg-wrap" id="beaker-mo"></div>
+            <div class="beaker-meta">
+              <div class="beaker-cap-label" id="beaker-mo-cap">Cốc 100 mL · 50%</div>
+              <div class="beaker-vol-big" id="beaker-mo-vol">50.0 mL</div>
+              <div class="beaker-breakdown" id="beaker-mo-sub">H₂O cất 50.0 mL</div>
+            </div>
+          </div>
+          <p style="margin:0; font-size:12px; color:var(--muted);">Thể tích hút Mo (µL) khi pha mẫu tự động cập nhật theo [Bi³⁺] và [Mo⁶⁺] thực tế.</p>
+        </div>
+        <div class="stock-stats num">
+          <div class="stock-stat">
+            <div class="k">Tổng thể tích</div>
+            <div class="v" id="out-mo-vtot">50.0 mL</div>
+            <div class="sub" id="out-mo-mol">n(Mo) = 3.306 mmol</div>
+          </div>
+          <div class="stock-stat">
+            <div class="k">Nồng độ [Mo⁶⁺]</div>
+            <div class="v" style="color:var(--c-mo);" id="out-mo-c">0.06613 M</div>
+            <div class="sub" id="out-mo-cmM">66.13 mM</div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- SECTION 03: WORKING SOLUTION -->
+  <section aria-labelledby="h-sec-3">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="sec-num">03</span>
+        <h2 id="h-sec-3">Dung dịch Làm Mẫu (Working Solution)</h2>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;" class="no-print">
+        <label class="check-inline"><input type="checkbox" id="chk-lock-biv" checked /> Khóa V(Bi) = V(V)</label>
+        <label class="check-inline"><input type="checkbox" id="chk-include-mo-vol" /> Cộng V(Mo) vào V<sub>tổng</sub></label>
+        <button type="button" class="btn btn-sm" id="btn-reset-work-adj">Xóa phần thêm vào mẫu</button>
+      </div>
+    </div>
+
+    <div class="panel grid-working">
+      <!-- Left: Controls -->
+      <div class="work-left">
+        <div>
+          <div class="subhead"><span>A. Thành phần nền từ dung dịch nguồn</span></div>
+          <div class="inline-3">
+            <div class="field">
+              <label for="w-vbi" style="color:var(--c-bi);">Dung dịch Bi</label>
+              <div class="input-unit"><input type="number" id="w-vbi" step="0.1" min="0" value="8" /><span class="unit">mL</span></div>
+              <input type="range" id="w-vbi-r" aria-label="Thể tích dung dịch Bi" min="0" max="30" step="0.5" value="8" />
+            </div>
+            <div class="field">
+              <label for="w-vv" style="color:var(--c-v);">Dung dịch V</label>
+              <div class="input-unit"><input type="number" id="w-vv" step="0.1" min="0" value="8" /><span class="unit">mL</span></div>
+              <input type="range" id="w-vv-r" aria-label="Thể tích dung dịch V" min="0" max="30" step="0.5" value="8" />
+            </div>
+            <div class="field">
+              <label for="w-vh2o" style="color:var(--c-water);">Nước cất H₂O</label>
+              <div class="input-unit"><input type="number" id="w-vh2o" step="1" min="0" value="50" /><span class="unit">mL</span></div>
+              <input type="range" id="w-vh2o-r" aria-label="Thể tích nước nền" min="0" max="200" step="1" value="50" />
+            </div>
+          </div>
+        </div>
+
+        <div class="add-group is-mo">
+          <div class="add-title">
+            <span>B. Pha tạp Mo (Đồng bộ 2 chiều)</span>
+            <span style="font-size:11.5px; font-weight:500; color:var(--muted);">% nguyên tử Bi ↔ µL</span>
+          </div>
+          <div class="inline-2">
+            <div class="field">
+              <label for="w-mo-pct">Tỷ lệ pha tạp Mo / Bi</label>
+              <div class="input-unit"><input type="number" id="w-mo-pct" step="0.1" min="0" value="1" /><span class="unit">% at.</span></div>
+              <input type="range" id="w-mo-pct-r" aria-label="Phần trăm pha tạp Mo" min="0" max="10" step="0.25" value="1" />
+            </div>
+            <div class="field">
+              <label for="w-mo-ul">Thể tích dd Mo cần hút</label>
+              <div class="input-unit"><input type="number" id="w-mo-ul" step="1" min="0" value="106.34" /><span class="unit">µL</span></div>
+              <span style="font-size:11px; color:var(--subtle);">Nhập trực tiếp µL để tính ngược % Mo</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="subhead"><span>C. Hiệu chỉnh trực tiếp vào mẫu (Acid / Bazơ / Nước)</span></div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <!-- Add Acid -->
+            <div class="add-group is-acid">
+              <div class="add-title"><span style="color:var(--c-acid);">+ Thêm Acid HNO₃</span></div>
+              <div class="inline-3">
+                <div class="field">
+                  <label for="w-add-acid">Thể tích</label>
+                  <div class="input-unit">
+                    <input type="number" id="w-add-acid" step="0.1" min="0" value="0" />
+                    <select id="w-add-acid-unit" aria-label="Đơn vị acid thêm"><option value="mL">mL</option><option value="uL">µL</option></select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="w-add-acid-src">Nguồn HNO₃</label>
+                  <select id="w-add-acid-src">
+                    <option value="stock">HNO₃ đặc gốc</option>
+                    <option value="custom">Tùy chỉnh C_M</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="w-add-acid-cm">Nồng độ</label>
+                  <div class="input-unit"><input type="number" id="w-add-acid-cm" step="0.1" min="0.001" value="1.0" disabled /><span class="unit">M</span></div>
+                </div>
+              </div>
+              <input type="range" id="w-add-acid-r" aria-label="Thanh trượt thêm HNO3" min="0" max="10" step="0.1" value="0" style="accent-color:var(--c-acid);" />
+            </div>
+
+            <!-- Add Base -->
+            <div class="add-group is-base">
+              <div class="add-title">
+                <span style="color:var(--c-base);">+ Thêm Bazơ (NaOH / NH₃·H₂O)</span>
+                <div style="display:flex; gap:4px; flex-wrap:wrap;" class="no-print">
+                  <button type="button" class="btn btn-sm" onclick="setBaseCM(0.5)">0.5M</button>
+                  <button type="button" class="btn btn-sm" onclick="setBaseCM(1)">1M</button>
+                  <button type="button" class="btn btn-sm" onclick="setBaseCM(2)">2M</button>
+                  <button type="button" class="btn btn-sm" onclick="setBaseCM(5)">5M</button>
+                  <button type="button" class="btn btn-sm" onclick="setBaseNH325()">NH₃ 25%</button>
+                </div>
+              </div>
+              <div class="inline-3">
+                <div class="field">
+                  <label for="w-add-base">Thể tích</label>
+                  <div class="input-unit">
+                    <input type="number" id="w-add-base" step="0.1" min="0" value="0" />
+                    <select id="w-add-base-unit" aria-label="Đơn vị bazơ thêm"><option value="mL">mL</option><option value="uL">µL</option></select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="w-add-base-type">Loại bazơ</label>
+                  <select id="w-add-base-type">
+                    <option value="naoh">NaOH (bazơ mạnh)</option>
+                    <option value="nh3">NH₃·H₂O (amoniac)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="w-add-base-cm">Nồng độ</label>
+                  <div class="input-unit"><input type="number" id="w-add-base-cm" step="0.1" min="0.001" value="1.0" /><span class="unit">M</span></div>
+                </div>
+              </div>
+              <input type="range" id="w-add-base-r" aria-label="Thanh trượt thêm bazơ" min="0" max="25" step="0.1" value="0" style="accent-color:var(--c-base);" />
+            </div>
+
+            <!-- Add Water -->
+            <div class="add-group is-water">
+              <div class="add-title"><span style="color:var(--c-water);">+ Thêm Nước cất (H₂O) pha loãng</span></div>
+              <div class="inline-2" style="align-items:center;">
+                <div class="field">
+                  <div class="input-unit"><input type="number" id="w-add-water" aria-label="Nước thêm vào mẫu" step="1" min="0" value="0" /><span class="unit">mL</span></div>
+                </div>
+                <input type="range" id="w-add-water-r" aria-label="Thanh trượt thêm nước" min="0" max="200" step="1" value="0" style="accent-color:var(--c-water);" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Precision Readout -->
+      <div class="work-right">
+        <div class="ph-hero num">
+          <div class="work-hero-grid">
+            <div>
+              <div class="subhead" style="margin-bottom:4px;" id="out-w-ph-label">pH DUNG DỊCH LÀM MẪU (SAU PHẢN ỨNG)</div>
+              <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
+                <div class="ph-big" id="out-w-ph">0.574</div>
+                <span class="ph-delta" id="out-w-dph">ΔpH = 0.000</span>
+              </div>
+              <div style="font-size:12px; color:var(--muted); margin-top:4px;" id="out-w-ph-alt">pH danh nghĩa: 0.510 · [H⁺] = 0.2664 M</div>
+            </div>
+
+            <!-- Prominent Interactive Working Beaker -->
+            <div class="work-beaker-card">
+              <div class="beaker-svg-wrap" id="beaker-work"></div>
+              <div style="min-width:110px;">
+                <div class="subhead" style="margin-bottom:2px;">Tổng trong cốc</div>
+                <div style="font-size:24px; font-weight:800; color:var(--ink); line-height:1.1;" id="out-w-vtot">66.00 mL</div>
+                <div style="font-size:11.5px; font-weight:600; color:var(--accent); margin-top:3px;" id="beaker-work-cap">Cốc 100 mL · 66%</div>
+                <div style="font-size:11px; color:var(--subtle); margin-top:2px;" id="out-w-vtot-sub">Chưa gồm V(Mo) 0.106 mL</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="ph-bar"><div class="ph-marker" id="ph-marker" style="left:10%;"></div></div>
+            <div class="ph-ticks"><span>-1</span><span>0</span><span>1</span><span>2</span><span>4</span><span>7</span><span>10</span><span>14</span></div>
+          </div>
+
+          <!-- Volume composition stacked bar -->
+          <div>
+            <div class="comp-bar" id="work-comp-bar" aria-label="Tỷ lệ thể tích các thành phần trong cốc"></div>
+            <div class="comp-legend" id="work-comp-legend"></div>
+          </div>
+        </div>
+
+        <div class="grid-kpi num">
+          <div class="kpi-cell">
+            <div class="k" style="color:var(--c-bi);">[Bi³⁺] mẫu</div>
+            <div class="v" id="out-w-cbi">10.655 mM</div>
+            <div class="s" id="out-w-cbi-m">0.010655 M</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="k" style="color:var(--c-v);">[V⁵⁺] mẫu</div>
+            <div class="v" id="out-w-cv">10.663 mM</div>
+            <div class="s" id="out-w-cv-m">0.010663 M</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="k">Tỷ lệ mol Bi : V</div>
+            <div class="v" id="out-w-biv">1 : 1.001</div>
+            <div class="s" id="out-w-biv-note">Cân bằng tốt</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="k" style="color:var(--c-mo);">[Mo⁶⁺] mẫu</div>
+            <div class="v" id="out-w-cmo">0.1065 mM</div>
+            <div class="s" id="out-w-mo-sub">1.00% at. | 106.3 µL</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="k" style="color:var(--c-acid);">[H⁺] sau pư</div>
+            <div class="v" id="out-w-ch-rxn">0.2664 M</div>
+            <div class="s" id="out-w-nh-net">n(H⁺ dư) = 17.58 mmol</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="k">Trạng thái acid–bazơ</div>
+            <div class="v" style="font-size:14.5px;" id="out-w-neutral">Acid dư</div>
+            <div class="s" id="out-w-base-sub">n(Bazơ) = 0.00 mmol</div>
+          </div>
+        </div>
+
+        <div id="alert-working" style="padding:12px 16px 0; empty-cells:hide;"></div>
+
+        <div style="padding:14px 16px 6px;">
+          <div class="subhead" style="margin-bottom:8px;"><span>Bảng thành phần pha 1 mẻ mẫu</span></div>
+        </div>
+        <div class="table-wrap">
+          <table class="num">
+            <thead>
+              <tr><th>Thành phần</th><th>Thể tích</th><th>Đóng góp H⁺ / OH⁻ (mmol)</th><th>Ghi chú</th></tr>
+            </thead>
+            <tbody id="recipe-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 04: GOAL SEEK -->
+  <section id="sec-goalseek" aria-labelledby="h-sec-4">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="sec-num">04</span>
+        <h2 id="h-sec-4">Tính Ngược pH Mục tiêu (Goal Seek)</h2>
+      </div>
+      <span class="section-desc">Nhập pH mong muốn để tính chính xác lượng HNO₃, H₂O hoặc Bazơ cần thêm</span>
+    </div>
+
+    <div class="panel panel-pad">
+      <div class="config-row" style="margin-bottom:16px;">
+        <div class="field" style="width:190px;">
+          <label for="gs-target-sol">Đối tượng chỉnh pH</label>
+          <select id="gs-target-sol">
+            <option value="working">Dung dịch làm mẫu</option>
+            <option value="bi">Dung dịch nguồn Bi</option>
+            <option value="v">Dung dịch nguồn V</option>
+          </select>
+        </div>
+        <div class="field" style="width:140px;">
+          <label for="gs-target-ph">pH mục tiêu</label>
+          <input type="number" id="gs-target-ph" step="0.05" min="-1" max="13" value="1.00" />
+        </div>
+        <div class="field" style="width:140px;">
+          <label>pH hiện tại</label>
+          <div style="height:34px; padding:0 10px; border-radius:var(--radius-sm); background:var(--surface-subtle); border:1px solid var(--border); display:flex; align-items:center; font-weight:700;" class="num" id="gs-current-ph">0.574</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
+          <span class="section-desc">Nhanh:</span>
+          <button type="button" class="btn btn-sm" onclick="setGoalPH(0.3)">0.30</button>
+          <button type="button" class="btn btn-sm" onclick="setGoalPH(0.5)">0.50</button>
+          <button type="button" class="btn btn-sm" onclick="setGoalPH(0.8)">0.80</button>
+          <button type="button" class="btn btn-sm" onclick="setGoalPH(1.0)">1.00</button>
+          <button type="button" class="btn btn-sm" onclick="setGoalPH(1.5)">1.50</button>
+          <button type="button" class="btn btn-sm" onclick="setGoalPH(2.0)">2.00</button>
+        </div>
+      </div>
+
+      <div id="gs-results" class="grid-2"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 05: BATCH SWEEP & CHARTS -->
+  <section aria-labelledby="h-sec-5">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="sec-num">05</span>
+        <h2 id="h-sec-5">Bảng Khảo sát Dãy Mẫu &amp; Biểu đồ Đường cong</h2>
+      </div>
+      <span class="section-desc">Tự động tính lại theo thông số dung dịch nguồn và mẫu hiện tại</span>
+    </div>
+
+    <div class="panel">
+      <div class="tabs no-print" id="sweep-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="precursor" role="tab">Khảo sát V(Bi) = V(V)</button>
+        <button type="button" class="tab-btn" data-tab="mo" role="tab">Khảo sát % Pha tạp Mo</button>
+        <button type="button" class="tab-btn" data-tab="curve-water" role="tab">Đường cong pH theo Nước thêm</button>
+        <button type="button" class="tab-btn" data-tab="curve-acid" role="tab">Đường cong pH theo Acid / Bazơ</button>
+      </div>
+      <div class="panel-pad">
+        <div id="sweep-controls" class="no-print" style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:12px;">
+          <div class="field" id="ctrl-precursor" style="min-width:320px;">
+            <label for="sweep-precursor-list">Danh sách thể tích Bi = V (mL), cách nhau bằng dấu phẩy</label>
+            <input type="text" id="sweep-precursor-list" value="6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 10.0" />
+          </div>
+          <div class="field" id="ctrl-mo" style="min-width:320px; display:none;">
+            <label for="sweep-mo-list">Danh sách % pha tạp Mo (theo % nguyên tử Bi)</label>
+            <input type="text" id="sweep-mo-list" value="0.5, 1.0, 1.5, 2.0, 3.0, 5.0" />
+          </div>
+          <div class="field" id="ctrl-curve-water" style="min-width:220px; display:none;">
+            <label for="sweep-water-max">Dải H₂O thêm tối đa (mL)</label>
+            <input type="number" id="sweep-water-max" value="150" min="10" max="1000" step="10" />
+          </div>
+          <div class="field" id="ctrl-curve-acid" style="min-width:240px; display:none;">
+            <label for="sweep-ab-max">Dải thể tích Acid &amp; Bazơ khảo sát (mL)</label>
+            <input type="number" id="sweep-ab-max" value="15" min="1" max="100" step="1" />
+          </div>
+        </div>
+
+        <div id="sweep-table-wrap" class="table-wrap" style="border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <table class="num" id="sweep-table">
+            <thead id="sweep-thead"></thead>
+            <tbody id="sweep-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="sweep-chart-wrap" class="chart-frame" style="display:none; margin-top:14px;">
+          <svg id="sweep-svg" class="chart-svg" viewBox="0 0 860 310" role="img" aria-label="Biểu đồ đường cong pH và nồng độ Bi3+"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 06: EXPERIMENT LOG & EXCEL COPY TABLE -->
+  <section id="sec-log" aria-labelledby="h-sec-6">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="sec-num">06</span>
+        <h2 id="h-sec-6">Sổ Ghi Mẫu &amp; Bảng Thông số Xuất Excel</h2>
+      </div>
+      <span class="section-desc">Nhấn nút <strong>Done · Ghi mẫu</strong> ở góc dưới phải để lưu cấu hình hiện tại vào bảng — hỗ trợ copy từng hàng hoặc cả bảng dán thẳng vào Excel</span>
+    </div>
+
+    <div class="panel">
+      <div class="panel-pad no-print" style="border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--surface-subtle);">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
+          <label class="check-inline">
+            <input type="checkbox" id="chk-log-all" /> Chọn tất cả
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="chk-copy-with-header" /> Kèm tiêu đề khi copy 1 hàng
+          </label>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-copy-all-excel">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy cả bảng (Excel)
+          </button>
+          <button type="button" class="btn btn-sm" id="btn-copy-sel-excel">Copy hàng đã chọn</button>
+          <button type="button" class="btn btn-sm" id="btn-export-log-csv">Xuất CSV sổ mẫu</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-log" style="color:var(--c-acid);">Xóa tất cả</button>
+        </div>
+      </div>
+
+      <div id="log-empty" style="padding:28px 20px; text-align:center; color:var(--muted); font-size:13px;">
+        Chưa có mẫu nào được ghi. Hãy điều chỉnh thông số ở trên rồi nhấn nút <strong>Done · Ghi mẫu</strong> ở góc dưới phải màn hình để lưu vào bảng.
+      </div>
+
+      <div id="log-table-wrap" class="table-wrap" style="display:none;">
+        <table class="num" id="log-table">
+          <thead>
+            <tr>
+              <th class="no-print" style="width:32px; text-align:center;">Chọn</th>
+              <th>Mã mẫu</th>
+              <th>Thời gian</th>
+              <th>HNO₃ (%)</th>
+              <th>Bi nguồn (g / acid / H₂O)</th>
+              <th>V nguồn (g / acid / H₂O)</th>
+              <th>V(Bi) (mL)</th>
+              <th>V(V) (mL)</th>
+              <th>H₂O nền (mL)</th>
+              <th>% Mo</th>
+              <th>V(Mo) (µL)</th>
+              <th>+HNO₃ mẫu (mL)</th>
+              <th>+Bazơ mẫu</th>
+              <th>+H₂O mẫu (mL)</th>
+              <th>V<sub>tổng</sub> (mL)</th>
+              <th>[Bi³⁺] (mM)</th>
+              <th>[V⁵⁺] (mM)</th>
+              <th>[Mo⁶⁺] (mM)</th>
+              <th>[H⁺] sau pư (M)</th>
+              <th>pH sau pư</th>
+              <th>pH danh nghĩa</th>
+              <th>Ghi chú</th>
+              <th class="no-print" style="text-align:center;">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Floating Done Action Bar -->
+<div class="fab-done no-print" role="region" aria-label="Ghi nhận mẫu hiện tại">
+  <div class="fab-meta num">
+    <strong id="fab-ph">pH 0.574</strong>
+    <span id="fab-vol">66.0 mL · 1.0% Mo</span>
+  </div>
+  <button type="button" class="fab-btn-done" id="btn-done-log">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    Done · Ghi mẫu
+  </button>
+  <button type="button" class="fab-btn-log" id="btn-jump-log" title="Xem bảng Sổ ghi mẫu">
+    Sổ mẫu <span class="fab-count num" id="fab-count">0</span>
+  </button>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span>Bi–V–Mo Solution Lab · Công thức chuẩn hóa từ <strong>Pha chất-3.xlsx</strong></span>
+    <span>Chạy ngoại tuyến 100% · Cân bằng phản ứng chuẩn: Bi₂O₃ + 6HNO₃ và V₂O₅ + 2HNO₃</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// ==================== DEFAULTS (from Pha chất-3.xlsx) ====================
+const DEFAULTS = {
+  phMode: 'rxn',
+  hno3W: 65,
+  hno3D: 1.39,
+  mm: { bi2o3: 465.96, v2o5: 181.88, hno3: 63.01, mo: 241.95 },
+  bi: { m: 10.24, vacid: 62.5, vwater: 437.5, addAcid: 0, addWater: 0 },
+  v:  { m: 4.0,   vacid: 26.4, vwater: 473.6, addAcid: 0, addWater: 0 },
+  mo: { m: 0.8,   vwater: 50,  addWater: 0 },
+  work: {
+    vbi: 8, vv: 8, vh2o: 50,
+    moPct: 1,
+    addAcid: 0, addAcidUnit: 'mL', addAcidSrc: 'stock', addAcidCM: 1.0,
+    addBase: 0, addBaseUnit: 'mL', addBaseType: 'naoh', addBaseCM: 1.0,
+    addWater: 0,
+    lockBiV: true,
+    includeMoVol: false
+  }
+};
+
+let state = JSON.parse(JSON.stringify(DEFAULTS));
+let activeTab = 'precursor';
+let lastCalc = null;
+
+// ==================== PURE CALCULATION ENGINE ====================
+const KW = 1e-14;
+const KB_NH3 = 1.77827941e-5; // pKb = 4.75
+
+function calcHNO3CM(wPct, d, mmHNO3) {
+  return (d * 1000 * (wPct / 100)) / mmHNO3;
+}
+
+function calcExactPH(nH_mmol, nBase_mmol, vTot_mL, baseType) {
+  if (vTot_mL <= 0) return { ph: NaN, cH: 0, status: 'Thể tích = 0' };
+  const cH_gross = nH_mmol / vTot_mL;
+  const cB_gross = nBase_mmol / vTot_mL;
+  const netAcid = cH_gross - cB_gross;
+
+  if (netAcid > 1e-5) {
+    return { ph: -Math.log10(netAcid), cH: netAcid, status: 'Acid dư' };
+  }
+
+  if (baseType === 'nh3' && cB_gross > 0) {
+    if (netAcid >= 0) {
+      const Ka = KW / KB_NH3;
+      const b = -netAcid;
+      const c = -(Ka * cB_gross + KW);
+      const cH = (-b + Math.sqrt(b * b - 4 * c)) / 2;
+      return { ph: -Math.log10(cH), cH, status: netAcid < 1e-6 ? 'Điểm tương đương (NH₄⁺)' : 'Acid dư rất ít' };
+    } else {
+      const cNH4 = Math.max(0, cH_gross);
+      const cNH3 = Math.max(0, cB_gross - cH_gross);
+      const b = cNH4 + KB_NH3;
+      const disc = b * b + 4 * KB_NH3 * cNH3;
+      const cOH = Math.max(1e-7, (-b + Math.sqrt(disc)) / 2);
+      const cH = KW / cOH;
+      return { ph: -Math.log10(cH), cH, status: 'Bazơ dư (NH₃/NH₄⁺)' };
+    }
+  } else {
+    const cH = (netAcid + Math.sqrt(netAcid * netAcid + 4 * KW)) / 2;
+    let status = 'Trung tính';
+    if (netAcid > 1e-7) status = 'Acid dư';
+    else if (netAcid < -1e-7) status = 'Bazơ dư (NaOH)';
+    return { ph: -Math.log10(cH), cH, status };
+  }
+}
+
+function computeAll(st) {
+  const cHNO3 = calcHNO3CM(st.hno3W, st.hno3D, st.mm.hno3);
+
+  const biVTot = st.bi.vacid + st.bi.vwater + st.bi.addAcid + st.bi.addWater;
+  const biVacidTot = st.bi.vacid + st.bi.addAcid;
+  const nBi2O3 = st.bi.m / st.mm.bi2o3;
+  const nBi3 = 2 * nBi2O3;
+  const nHNO3_Bi_init = (biVacidTot / 1000) * cHNO3;
+  const nHNO3_Bi_rxn = 6 * nBi2O3;
+  const nHNO3_Bi_exc = nHNO3_Bi_init - nHNO3_Bi_rxn;
+  const cBi = biVTot > 0 ? nBi3 / (biVTot / 1000) : 0;
+  const cH_Bi_nom = biVTot > 0 ? nHNO3_Bi_init / (biVTot / 1000) : 0;
+  const cH_Bi_rxn = biVTot > 0 ? nHNO3_Bi_exc / (biVTot / 1000) : 0;
+  const ph_Bi_nom = cH_Bi_nom > 0 ? -Math.log10(cH_Bi_nom) : NaN;
+  const ph_Bi_rxn = cH_Bi_rxn > 0 ? -Math.log10(cH_Bi_rxn) : NaN;
+
+  const vVTot = st.v.vacid + st.v.vwater + st.v.addAcid + st.v.addWater;
+  const vVacidTot = st.v.vacid + st.v.addAcid;
+  const nV2O5 = st.v.m / st.mm.v2o5;
+  const nV5 = 2 * nV2O5;
+  const nHNO3_V_init = (vVacidTot / 1000) * cHNO3;
+  const nHNO3_V_rxn = 2 * nV2O5; // Chuẩn hóa học: V2O5 + 2HNO3 -> 2VO2NO3 + H2O
+  const nHNO3_V_exc = nHNO3_V_init - nHNO3_V_rxn;
+  const cV = vVTot > 0 ? nV5 / (vVTot / 1000) : 0;
+  const cH_V_nom = vVTot > 0 ? nHNO3_V_init / (vVTot / 1000) : 0;
+  const cH_V_rxn = vVTot > 0 ? nHNO3_V_exc / (vVTot / 1000) : 0;
+  const ph_V_nom = cH_V_nom > 0 ? -Math.log10(cH_V_nom) : NaN;
+  const ph_V_rxn = cH_V_rxn > 0 ? -Math.log10(cH_V_rxn) : NaN;
+
+  const moVTot = st.mo.vwater + st.mo.addWater;
+  const nMo = st.mo.m / st.mm.mo;
+  const cMo = moVTot > 0 ? nMo / (moVTot / 1000) : 0;
+
+  const w = st.work;
+  const nBi_w_mmol = w.vbi * cBi;
+  const nV_w_mmol = w.vv * cV;
+  const nMo_w_mmol = nBi_w_mmol * (w.moPct / 100);
+  const vMo_mL = cMo > 0 ? nMo_w_mmol / cMo : 0;
+  const vMo_uL = vMo_mL * 1000;
+
+  const vAcidAdd_mL = w.addAcidUnit === 'uL' ? w.addAcid / 1000 : w.addAcid;
+  const cAcidAdd = w.addAcidSrc === 'stock' ? cHNO3 : w.addAcidCM;
+  const nH_add_mmol = vAcidAdd_mL * cAcidAdd;
+
+  const vBaseAdd_mL = w.addBaseUnit === 'uL' ? w.addBase / 1000 : w.addBase;
+  const nBase_add_mmol = vBaseAdd_mL * w.addBaseCM;
+
+  const wVTot = w.vbi + w.vv + w.vh2o + w.addWater + vAcidAdd_mL + vBaseAdd_mL + (w.includeMoVol ? vMo_mL : 0);
+
+  const nH_fromBi_rxn = w.vbi * Math.max(0, cH_Bi_rxn);
+  const nH_fromV_rxn = w.vv * Math.max(0, cH_V_rxn);
+  const nH_gross_rxn = nH_fromBi_rxn + nH_fromV_rxn + nH_add_mmol;
+
+  const nH_fromBi_nom = w.vbi * cH_Bi_nom;
+  const nH_fromV_nom = w.vv * cH_V_nom;
+  const nH_gross_nom = nH_fromBi_nom + nH_fromV_nom + nH_add_mmol;
+
+  const phResRxn = calcExactPH(nH_gross_rxn, nBase_add_mmol, wVTot, w.addBaseType);
+  const phResNom = calcExactPH(nH_gross_nom, nBase_add_mmol, wVTot, w.addBaseType);
+
+  const cBi_w_M = wVTot > 0 ? nBi_w_mmol / wVTot : 0;
+  const cV_w_M = wVTot > 0 ? nV_w_mmol / wVTot : 0;
+  const cMo_w_M = wVTot > 0 ? nMo_w_mmol / wVTot : 0;
+
+  const refV = 66;
+  const refCH_Bi = (62.5 * calcHNO3CM(65, 1.39, 63.01) / 1000 - 6 * (10.24 / 465.96)) / 0.5;
+  const refCH_V = (26.4 * calcHNO3CM(65, 1.39, 63.01) / 1000 - 2 * (4.0 / 181.88)) / 0.5;
+  const refPH_rxn = -Math.log10((8 * refCH_Bi + 8 * refCH_V) / refV);
+  const refPH_nom = -Math.log10((8 * (62.5 * calcHNO3CM(65, 1.39, 63.01) / 500) + 8 * (26.4 * calcHNO3CM(65, 1.39, 63.01) / 500)) / refV);
+
+  return {
+    cHNO3,
+    bi: { vTot: biVTot, nBi3, cBi, nHNO3_init: nHNO3_Bi_init, nHNO3_rxn: nHNO3_Bi_rxn, nHNO3_exc: nHNO3_Bi_exc, cH_nom: cH_Bi_nom, cH_rxn: cH_Bi_rxn, ph_nom: ph_Bi_nom, ph_rxn: ph_Bi_rxn, deficit: nHNO3_Bi_exc <= 0 },
+    v:  { vTot: vVTot, nV5, cV, nHNO3_init: nHNO3_V_init, nHNO3_rxn: nHNO3_V_rxn, nHNO3_exc: nHNO3_V_exc, cH_nom: cH_V_nom, cH_rxn: cH_V_rxn, ph_nom: ph_V_nom, ph_rxn: ph_V_rxn, deficit: nHNO3_V_exc <= 0 },
+    mo: { vTot: moVTot, nMo, cMo },
+    work: {
+      vTot: wVTot, vMo_mL, vMo_uL,
+      vAcidAdd_mL, cAcidAdd, nH_add_mmol,
+      vBaseAdd_mL, nBase_add_mmol,
+      nH_fromBi_rxn, nH_fromV_rxn, nH_gross_rxn, nH_net_rxn: nH_gross_rxn - nBase_add_mmol,
+      nH_fromBi_nom, nH_fromV_nom, nH_gross_nom, nH_net_nom: nH_gross_nom - nBase_add_mmol,
+      phRxn: phResRxn.ph, cHRxn: phResRxn.cH, statusRxn: phResRxn.status,
+      phNom: phResNom.ph, cHNom: phResNom.cH, statusNom: phResNom.status,
+      cBi_M: cBi_w_M, cV_M: cV_w_M, cMo_M: cMo_w_M,
+      nBi_mmol: nBi_w_mmol, nV_mmol: nV_w_mmol, nMo_mmol: nMo_w_mmol,
+      refPH_rxn, refPH_nom
+    }
+  };
+}
+
+// ==================== FORMAT HELPERS ====================
+const fmt = (n, d = 3) => (Number.isFinite(n) ? n.toFixed(d) : '—');
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ==================== SYNC STATE <-> DOM ====================
+function writeStateToDOM() {
+  $('hno3-w').value = state.hno3W;
+  $('hno3-d').value = state.hno3D;
+  if (state.hno3W === 65 && state.hno3D === 1.39) $('hno3-preset').value = '65';
+  else if (state.hno3W === 67 && state.hno3D === 1.41) $('hno3-preset').value = '67';
+  else if (state.hno3W === 68 && state.hno3D === 1.41) $('hno3-preset').value = '68';
+  else $('hno3-preset').value = 'custom';
+
+  $('mm-bi2o3').value = state.mm.bi2o3;
+  $('mm-v2o5').value = state.mm.v2o5;
+  $('mm-hno3').value = state.mm.hno3;
+  $('mm-mo').value = state.mm.mo;
+
+  $('bi-m').value = state.bi.m;
+  $('bi-vacid').value = state.bi.vacid;
+  $('bi-vwater').value = state.bi.vwater;
+  $('bi-add-acid').value = state.bi.addAcid;
+  $('bi-add-acid-r').value = Math.min(50, state.bi.addAcid);
+  $('bi-add-water').value = state.bi.addWater;
+  $('bi-add-water-r').value = Math.min(200, state.bi.addWater);
+
+  $('v-m').value = state.v.m;
+  $('v-vacid').value = state.v.vacid;
+  $('v-vwater').value = state.v.vwater;
+  $('v-add-acid').value = state.v.addAcid;
+  $('v-add-acid-r').value = Math.min(50, state.v.addAcid);
+  $('v-add-water').value = state.v.addWater;
+  $('v-add-water-r').value = Math.min(200, state.v.addWater);
+
+  $('mo-m').value = state.mo.m;
+  $('mo-vwater').value = state.mo.vwater;
+  $('mo-add-water').value = state.mo.addWater;
+  $('mo-add-water-r').value = Math.min(100, state.mo.addWater);
+
+  const w = state.work;
+  $('w-vbi').value = w.vbi; $('w-vbi-r').value = Math.min(30, w.vbi);
+  $('w-vv').value = w.vv; $('w-vv-r').value = Math.min(30, w.vv);
+  $('w-vh2o').value = w.vh2o; $('w-vh2o-r').value = Math.min(200, w.vh2o);
+  $('w-mo-pct').value = w.moPct; $('w-mo-pct-r').value = Math.min(10, w.moPct);
+
+  $('w-add-acid').value = w.addAcid;
+  $('w-add-acid-unit').value = w.addAcidUnit;
+  $('w-add-acid-src').value = w.addAcidSrc;
+  $('w-add-acid-cm').value = w.addAcidCM;
+  $('w-add-acid-cm').disabled = (w.addAcidSrc === 'stock');
+  $('w-add-acid-r').max = w.addAcidUnit === 'uL' ? 5000 : 10;
+  $('w-add-acid-r').step = w.addAcidUnit === 'uL' ? 50 : 0.1;
+  $('w-add-acid-r').value = Math.min(Number($('w-add-acid-r').max), w.addAcid);
+
+  $('w-add-base').value = w.addBase;
+  $('w-add-base-unit').value = w.addBaseUnit;
+  $('w-add-base-type').value = w.addBaseType;
+  $('w-add-base-cm').value = w.addBaseCM;
+  $('w-add-base-r').max = w.addBaseUnit === 'uL' ? 5000 : 25;
+  $('w-add-base-r').step = w.addBaseUnit === 'uL' ? 50 : 0.1;
+  $('w-add-base-r').value = Math.min(Number($('w-add-base-r').max), w.addBase);
+
+  $('w-add-water').value = w.addWater;
+  $('w-add-water-r').value = Math.min(200, w.addWater);
+
+  $('chk-lock-biv').checked = w.lockBiV;
+  $('chk-include-mo-vol').checked = w.includeMoVol;
+
+  document.querySelectorAll('#seg-phmode button').forEach(b => b.classList.toggle('active', b.dataset.val === state.phMode));
+}
+
+// ==================== RENDER ALL OUTPUTS ====================
+function update() {
+  const res = computeAll(state);
+  lastCalc = res;
+  const isRxn = state.phMode === 'rxn';
+  const mainPH = isRxn ? res.work.phRxn : res.work.phNom;
+  const altPH = isRxn ? res.work.phNom : res.work.phRxn;
+  const mainCH = isRxn ? res.work.cHRxn : res.work.cHNom;
+  const refPH = isRxn ? res.work.refPH_rxn : res.work.refPH_nom;
+  const dPH = mainPH - refPH;
+
+  // Header telemetry
+  $('tel-ph').textContent = fmt(mainPH, 3);
+  $('tel-bi').textContent = fmt(res.work.cBi_M * 1000, 2) + ' mM';
+  $('tel-v').textContent = fmt(res.work.cV_M * 1000, 2) + ' mM';
+  $('tel-vtot').textContent = fmt(res.work.vTot, 1) + ' mL';
+
+  // Module 1
+  $('out-hno3-cm').textContent = fmt(res.cHNO3, 3) + ' M';
+
+  // Stock Bi
+  $('out-bi-vtot').textContent = fmt(res.bi.vTot, 1) + ' mL';
+  $('out-bi-mol').textContent = `n(Bi³⁺) = ${fmt(res.bi.nBi3 * 1000, 2)} mmol`;
+  $('out-bi-c').textContent = fmt(res.bi.cBi, 5) + ' M';
+  $('out-bi-cmM').textContent = fmt(res.bi.cBi * 1000, 2) + ' mM';
+  $('out-bi-ch').textContent = fmt(isRxn ? res.bi.cH_rxn : res.bi.cH_nom, 3) + ' M';
+  $('out-bi-ch-alt').textContent = isRxn ? `Danh nghĩa: ${fmt(res.bi.cH_nom, 3)} M` : `Sau pư: ${fmt(res.bi.cH_rxn, 3)} M`;
+  $('out-bi-ph').textContent = fmt(isRxn ? res.bi.ph_rxn : res.bi.ph_nom, 3);
+  $('out-bi-ph-alt').textContent = isRxn ? `Danh nghĩa: ${fmt(res.bi.ph_nom, 3)}` : `Sau pư: ${fmt(res.bi.ph_rxn, 3)}`;
+  $('alert-bi').innerHTML = res.bi.deficit
+    ? `<div class="alert alert-danger">Thiếu HNO₃ để hòa tan hết Bi₂O₃. Cần tối thiểu ${fmt(res.bi.nHNO3_rxn * 1000 / res.cHNO3, 2)} mL HNO₃ đặc.</div>`
+    : (res.bi.ph_rxn > 0.8 ? `<div class="alert alert-warn">pH nguồn Bi cao (&gt; 0.8), có nguy cơ thủy phân tạo kết tủa BiONO₃.</div>` : '');
+
+  // Stock V
+  $('out-v-vtot').textContent = fmt(res.v.vTot, 1) + ' mL';
+  $('out-v-mol').textContent = `n(V⁵⁺) = ${fmt(res.v.nV5 * 1000, 2)} mmol`;
+  $('out-v-c').textContent = fmt(res.v.cV, 5) + ' M';
+  $('out-v-cmM').textContent = fmt(res.v.cV * 1000, 2) + ' mM';
+  $('out-v-ch').textContent = fmt(isRxn ? res.v.cH_rxn : res.v.cH_nom, 3) + ' M';
+  $('out-v-ch-alt').textContent = isRxn ? `Danh nghĩa: ${fmt(res.v.cH_nom, 3)} M` : `Sau pư: ${fmt(res.v.cH_rxn, 3)} M`;
+  $('out-v-ph').textContent = fmt(isRxn ? res.v.ph_rxn : res.v.ph_nom, 3);
+  $('out-v-ph-alt').textContent = isRxn ? `Danh nghĩa: ${fmt(res.v.ph_nom, 3)}` : `Sau pư: ${fmt(res.v.ph_rxn, 3)}`;
+  $('alert-v').innerHTML = res.v.deficit
+    ? `<div class="alert alert-danger">Thiếu HNO₃ để phản ứng hết V₂O₅. Cần tối thiểu ${fmt(res.v.nHNO3_rxn * 1000 / res.cHNO3, 2)} mL HNO₃ đặc.</div>`
+    : '';
+
+  // Stock Mo
+  $('out-mo-vtot').textContent = fmt(res.mo.vTot, 1) + ' mL';
+  $('out-mo-mol').textContent = `n(Mo) = ${fmt(res.mo.nMo * 1000, 3)} mmol`;
+  $('out-mo-c').textContent = fmt(res.mo.cMo, 5) + ' M';
+  $('out-mo-cmM').textContent = fmt(res.mo.cMo * 1000, 2) + ' mM';
+
+  // Mo uL sync
+  if (document.activeElement !== $('w-mo-ul')) {
+    $('w-mo-ul').value = Number.isFinite(res.work.vMo_uL) ? res.work.vMo_uL.toFixed(2) : '0';
+  }
+
+  // Working KPIs
+  $('out-w-ph-label').textContent = isRxn ? 'pH DUNG DỊCH LÀM MẪU (SAU PHẢN ỨNG)' : 'pH DUNG DỊCH LÀM MẪU (DANH NGHĨA)';
+  $('out-w-ph').textContent = fmt(mainPH, 3);
+  $('out-w-ph-alt').textContent = `${isRxn ? 'pH danh nghĩa' : 'pH sau phản ứng'}: ${fmt(altPH, 3)} · [H⁺] = ${mainCH >= 1e-4 ? fmt(mainCH, 4) : mainCH.toExponential(2)} M`;
+
+  const dphEl = $('out-w-dph');
+  dphEl.textContent = `ΔpH = ${dPH >= 0 ? '+' : ''}${fmt(dPH, 3)} so với gốc`;
+  dphEl.className = 'ph-delta' + (Math.abs(dPH) < 0.005 ? '' : (dPH > 0 ? ' up' : ' down'));
+
+  const pctBar = Math.max(0, Math.min(100, ((mainPH - (-1)) / 15) * 100));
+  $('ph-marker').style.left = pctBar + '%';
+
+  $('out-w-vtot').textContent = fmt(res.work.vTot, 2) + ' mL';
+  $('out-w-vtot-sub').textContent = state.work.includeMoVol
+    ? `Đã gồm V(Mo) ${fmt(res.work.vMo_mL, 3)} mL`
+    : `Chưa gồm V(Mo) ${fmt(res.work.vMo_mL, 3)} mL`;
+
+  $('out-w-cbi').textContent = fmt(res.work.cBi_M * 1000, 3) + ' mM';
+  $('out-w-cbi-m').textContent = fmt(res.work.cBi_M, 6) + ' M';
+  $('out-w-cv').textContent = fmt(res.work.cV_M * 1000, 3) + ' mM';
+  $('out-w-cv-m').textContent = fmt(res.work.cV_M, 6) + ' M';
+
+  const ratio = res.work.nBi_mmol > 0 ? res.work.nV_mmol / res.work.nBi_mmol : 0;
+  $('out-w-biv').textContent = res.work.nBi_mmol > 0 ? `1 : ${fmt(ratio, 3)}` : '—';
+  $('out-w-biv-note').textContent = Math.abs(ratio - 1) <= 0.02 ? 'Cân bằng 1:1 tốt' : (ratio > 1 ? 'Dư V so với Bi' : 'Dư Bi so với V');
+
+  $('out-w-cmo').textContent = fmt(res.work.cMo_M * 1000, 4) + ' mM';
+  $('out-w-mo-sub').textContent = `${fmt(state.work.moPct, 2)}% at. · ${fmt(res.work.vMo_uL, 1)} µL`;
+
+  $('out-w-ch-rxn').textContent = res.work.cHRxn >= 1e-4 ? fmt(res.work.cHRxn, 4) + ' M' : res.work.cHRxn.toExponential(2) + ' M';
+  $('out-w-nh-net').textContent = `n(H⁺ dư) = ${fmt(res.work.nH_net_rxn, 2)} mmol`;
+
+  $('out-w-neutral').textContent = isRxn ? res.work.statusRxn : res.work.statusNom;
+  $('out-w-base-sub').textContent = `n(Bazơ thêm) = ${fmt(res.work.nBase_add_mmol, 2)} mmol`;
+
+  let wAlerts = '';
+  if (mainPH > 2.0 && mainPH <= 7) {
+    wAlerts += `<div class="alert alert-warn">pH mẫu = ${fmt(mainPH, 2)} (&gt; 2.0): Bi³⁺ dễ thủy phân hoặc kết tủa sớm (BiONO₃ / BiVO₄) nếu không khuấy mạnh.</div>`;
+  } else if (mainPH > 7) {
+    wAlerts += `<div class="alert alert-danger">Môi trường kiềm (pH = ${fmt(mainPH, 2)}): Bazơ đã vượt quá toàn bộ lượng HNO₃ dư — sẽ gây kết tủa hydroxit.</div>`;
+  }
+  if (res.bi.deficit || res.v.deficit) {
+    wAlerts += `<div class="alert alert-danger">Một trong các dung dịch nguồn đang thiếu acid để hòa tan hoàn toàn oxit.</div>`;
+  }
+  $('alert-working').innerHTML = wAlerts;
+  $('alert-working').style.display = wAlerts ? '' : 'none';
+
+  // Recipe Breakdown Table
+  const w = state.work;
+  const rows = [
+    ['Dung dịch nguồn Bi', `${fmt(w.vbi, 2)} mL`, `+${fmt(isRxn ? res.work.nH_fromBi_rxn : res.work.nH_fromBi_nom, 3)}`, `[Bi³⁺] nguồn = ${fmt(res.bi.cBi*1000, 2)} mM`],
+    ['Dung dịch nguồn V', `${fmt(w.vv, 2)} mL`, `+${fmt(isRxn ? res.work.nH_fromV_rxn : res.work.nH_fromV_nom, 3)}`, `[V⁵⁺] nguồn = ${fmt(res.v.cV*1000, 2)} mM`],
+    ['Nước cất H₂O (nền + thêm)', `${fmt(w.vh2o + w.addWater, 2)} mL`, '0.000', w.addWater > 0 ? `Nền ${w.vh2o} + Thêm ${w.addWater} mL` : 'Nước nền'],
+    ['Dung dịch pha tạp Mo', `${fmt(res.work.vMo_uL, 2)} µL`, '0.000', `${fmt(w.moPct, 2)}% nguyên tử Bi`]
+  ];
+  if (res.work.vAcidAdd_mL > 0) {
+    rows.push(['+ HNO₃ thêm trực tiếp', `${fmt(res.work.vAcidAdd_mL, 3)} mL (${fmt(res.work.vAcidAdd_mL*1000, 0)} µL)`, `+${fmt(res.work.nH_add_mmol, 3)}`, `${fmt(res.work.cAcidAdd, 2)} M`]);
+  }
+  if (res.work.vBaseAdd_mL > 0) {
+    rows.push([`+ ${w.addBaseType === 'naoh' ? 'NaOH' : 'NH₃·H₂O'} thêm`, `${fmt(res.work.vBaseAdd_mL, 3)} mL (${fmt(res.work.vBaseAdd_mL*1000, 0)} µL)`, `-${fmt(res.work.nBase_add_mmol, 3)}`, `${fmt(w.addBaseCM, 2)} M`]);
+  }
+  $('recipe-tbody').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td style="text-align:left; color:var(--muted);">${r[3]}</td></tr>`).join('');
+
+  renderBeakers(res);
+  renderGoalSeek(res);
+  renderSweep(res);
+}
+
+// ==================== INTERACTIVE BEAKER VISUALS ====================
+const BEAKER_SIZES = [25, 50, 100, 250, 500, 1000, 2000, 5000];
+function pickBeakerCap(vol) {
+  if (!Number.isFinite(vol) || vol <= 0) return 100;
+  for (const s of BEAKER_SIZES) {
+    if (vol <= s * 0.92) return s;
+  }
+  return Math.ceil(vol / 1000) * 1000;
+}
+
+function renderBeakerSVG({ vol, cap, fill, stroke, layers, compact }) {
+  const w = compact ? 62 : 84;
+  const h = compact ? 74 : 102;
+  const gx = compact ? 10 : 12;
+  const gy = compact ? 10 : 12;
+  const gw = compact ? 42 : 58;
+  const gh = compact ? 54 : 78;
+  const pct = Math.max(0, Math.min(1, cap > 0 ? vol / cap : 0));
+  const liqH = pct * (gh - 4);
+  const liqY = gy + gh - liqH;
+  const clipId = 'clip_' + Math.random().toString(36).slice(2, 8);
+
+  let innerLiquid = '';
+  if (layers && layers.length && liqH > 0.5) {
+    let curY = gy + gh;
+    const totalL = layers.reduce((a, b) => a + b.v, 0) || 1;
+    layers.forEach(l => {
+      if (l.v <= 0) return;
+      const sh = (l.v / totalL) * liqH;
+      curY -= sh;
+      innerLiquid += `<rect x="${gx}" y="${curY.toFixed(1)}" width="${gw}" height="${(sh + 0.5).toFixed(1)}" fill="${l.color}" fill-opacity="${l.alpha || 0.78}"/>`;
+    });
+  } else if (liqH > 0.5) {
+    innerLiquid = `<rect x="${gx}" y="${liqY.toFixed(1)}" width="${gw}" height="${(liqH + 1).toFixed(1)}" fill="${fill}" fill-opacity="0.28"/>`;
+  }
+
+  // Meniscus highlight
+  const meniscus = liqH > 1.5
+    ? `<ellipse cx="${(gx + gw/2).toFixed(1)}" cy="${liqY.toFixed(1)}" rx="${(gw/2 - 1).toFixed(1)}" ry="2.2" fill="${stroke}" fill-opacity="0.55"/>`
+    : '';
+
+  // Graduation ticks (25%, 50%, 75%, 100%)
+  let ticks = '';
+  [0.25, 0.5, 0.75, 1.0].forEach(f => {
+    const ty = gy + gh - f * (gh - 4);
+    const tl = f === 0.5 || f === 1.0 ? 8 : 5;
+    ticks += `<line x1="${gx + gw - tl}" y1="${ty.toFixed(1)}" x2="${gx + gw}" y2="${ty.toFixed(1)}" stroke="#5d6b72" stroke-width="1"/>`;
+  });
+
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <defs>
+      <clipPath id="${clipId}">
+        <path d="M${gx},${gy} L${gx},${gy+gh-5} Q${gx},${gy+gh} ${gx+5},${gy+gh} L${gx+gw-5},${gy+gh} Q${gx+gw},${gy+gh} ${gx+gw},${gy+gh-5} L${gx+gw},${gy} Z"/>
+      </clipPath>
+    </defs>
+    <!-- Glass background -->
+    <path d="M${gx-3},${gy} L${gx},${gy+4} L${gx},${gy+gh-5} Q${gx},${gy+gh} ${gx+5},${gy+gh} L${gx+gw-5},${gy+gh} Q${gx+gw},${gy+gh} ${gx+gw},${gy+gh-5} L${gx+gw},${gy} Z" fill="#ffffff"/>
+    <!-- Liquid -->
+    <g clip-path="url(#${clipId})">
+      ${innerLiquid}
+      ${meniscus}
+    </g>
+    <!-- Subtle vertical glass reflection -->
+    <line x1="${gx+4}" y1="${gy+6}" x2="${gx+4}" y2="${gy+gh-6}" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+    <!-- Graduations -->
+    ${ticks}
+    <!-- Beaker outline with spout -->
+    <path d="M${gx-4},${gy} L${gx},${gy+4} L${gx},${gy+gh-5} Q${gx},${gy+gh} ${gx+5},${gy+gh} L${gx+gw-5},${gy+gh} Q${gx+gw},${gy+gh} ${gx+gw},${gy+gh-5} L${gx+gw},${gy}" fill="none" stroke="#1f3038" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="${gx-4}" y1="${gy}" x2="${gx+gw+2}" y2="${gy}" stroke="#1f3038" stroke-width="1.2" stroke-opacity="0.35"/>
+  </svg>`;
+}
+
+function renderBeakers(res) {
+  const isRxn = state.phMode === 'rxn';
+  const mainPH = isRxn ? res.work.phRxn : res.work.phNom;
+
+  // Floating Done Bar live summary
+  $('fab-ph').textContent = `pH ${fmt(mainPH, 3)}`;
+  $('fab-vol').textContent = `${fmt(res.work.vTot, 1)} mL · ${fmt(state.work.moPct, 2)}% Mo`;
+
+  // Stock Bi Beaker
+  const capBi = pickBeakerCap(res.bi.vTot);
+  $('beaker-bi').innerHTML = renderBeakerSVG({ vol: res.bi.vTot, cap: capBi, fill: '#0d7480', stroke: '#0d7480', compact: true });
+  $('beaker-bi-cap').textContent = `Cốc ${capBi} mL · ${Math.round(res.bi.vTot / capBi * 100)}% đầy`;
+  $('beaker-bi-vol').textContent = `${fmt(res.bi.vTot, 1)} mL`;
+  $('beaker-bi-sub').textContent = `HNO₃ ${fmt(state.bi.vacid + state.bi.addAcid, 1)} + H₂O ${fmt(state.bi.vwater + state.bi.addWater, 1)} mL`;
+
+  // Stock V Beaker
+  const capV = pickBeakerCap(res.v.vTot);
+  $('beaker-v').innerHTML = renderBeakerSVG({ vol: res.v.vTot, cap: capV, fill: '#d97706', stroke: '#b45309', compact: true });
+  $('beaker-v-cap').textContent = `Cốc ${capV} mL · ${Math.round(res.v.vTot / capV * 100)}% đầy`;
+  $('beaker-v-vol').textContent = `${fmt(res.v.vTot, 1)} mL`;
+  $('beaker-v-sub').textContent = `HNO₃ ${fmt(state.v.vacid + state.v.addAcid, 1)} + H₂O ${fmt(state.v.vwater + state.v.addWater, 1)} mL`;
+
+  // Stock Mo Beaker
+  const capMo = pickBeakerCap(res.mo.vTot);
+  $('beaker-mo').innerHTML = renderBeakerSVG({ vol: res.mo.vTot, cap: capMo, fill: '#15803d', stroke: '#15803d', compact: true });
+  $('beaker-mo-cap').textContent = `Cốc ${capMo} mL · ${Math.round(res.mo.vTot / capMo * 100)}% đầy`;
+  $('beaker-mo-vol').textContent = `${fmt(res.mo.vTot, 1)} mL`;
+  $('beaker-mo-sub').textContent = `H₂O cất ${fmt(res.mo.vTot, 1)} mL`;
+
+  // Working Solution Prominent Beaker (layered composition!)
+  const w = state.work;
+  const capW = pickBeakerCap(res.work.vTot);
+  const vWaterTot = w.vh2o + w.addWater;
+  const workLayers = [
+    { name: 'Bi', v: w.vbi, color: '#0d7480', alpha: 0.72 },
+    { name: 'V', v: w.vv, color: '#d97706', alpha: 0.78 },
+    { name: 'H₂O', v: vWaterTot, color: '#38bdf8', alpha: 0.35 },
+    { name: 'HNO₃', v: res.work.vAcidAdd_mL, color: '#be123c', alpha: 0.75 },
+    { name: w.addBaseType === 'naoh' ? 'NaOH' : 'NH₃', v: res.work.vBaseAdd_mL, color: '#1d4ed8', alpha: 0.72 }
+  ];
+  const strokeCol = mainPH > 2.0 ? '#b45309' : '#0d7480';
+  $('beaker-work').innerHTML = renderBeakerSVG({ vol: res.work.vTot, cap: capW, fill: '#eab308', stroke: strokeCol, layers: workLayers, compact: false });
+  $('beaker-work-cap').textContent = `Cốc ${capW} mL · ${Math.round(res.work.vTot / capW * 100)}% đầy`;
+
+  // Stacked Composition Bar & Legend
+  const tot = res.work.vTot || 1;
+  const segs = workLayers.filter(l => l.v > 0);
+  $('work-comp-bar').innerHTML = segs.map(s => `<div style="width:${(s.v/tot*100).toFixed(2)}%; background:${s.color}; opacity:${s.alpha};" title="${s.name}: ${fmt(s.v, 2)} mL"></div>`).join('');
+  $('work-comp-legend').innerHTML = segs.map(s => `<span><i class="comp-swatch" style="background:${s.color}; opacity:${Math.min(1, s.alpha + 0.15)};"></i>${s.name} ${fmt(s.v, 1)} mL (${(s.v/tot*100).toFixed(0)}%)</span>`).join('');
+}
+
+// ==================== MODULE 4: GOAL SEEK ====================
+function renderGoalSeek(res) {
+  const targetSol = $('gs-target-sol').value;
+  const targetPH = parseFloat($('gs-target-ph').value);
+  const isRxn = state.phMode === 'rxn';
+
+  let curPH, curNH, curV, curLabel;
+  if (targetSol === 'working') {
+    curPH = isRxn ? res.work.phRxn : res.work.phNom;
+    curNH = isRxn ? res.work.nH_net_rxn : res.work.nH_net_nom;
+    curV = res.work.vTot;
+    curLabel = 'Dung dịch làm mẫu';
+  } else if (targetSol === 'bi') {
+    curPH = isRxn ? res.bi.ph_rxn : res.bi.ph_nom;
+    curNH = (isRxn ? res.bi.nHNO3_exc : res.bi.nHNO3_init) * 1000;
+    curV = res.bi.vTot;
+    curLabel = 'Dung dịch nguồn Bi';
+  } else {
+    curPH = isRxn ? res.v.ph_rxn : res.v.ph_nom;
+    curNH = (isRxn ? res.v.nHNO3_exc : res.v.nHNO3_init) * 1000;
+    curV = res.v.vTot;
+    curLabel = 'Dung dịch nguồn V';
+  }
+  $('gs-current-ph').textContent = fmt(curPH, 3);
+
+  const box = $('gs-results');
+  if (!Number.isFinite(targetPH) || !Number.isFinite(curPH) || curV <= 0) {
+    box.innerHTML = `<div class="alert alert-warn" style="grid-column:span 2;">Nhập giá trị pH mục tiêu hợp lệ.</div>`;
+    return;
+  }
+
+  if (Math.abs(targetPH - curPH) < 0.002) {
+    box.innerHTML = `<div class="alert alert-ok" style="grid-column:span 2;">${curLabel} đã đạt pH mục tiêu (${fmt(curPH, 3)}).</div>`;
+    return;
+  }
+
+  const cT = Math.pow(10, -targetPH);
+  const cAcid = targetSol === 'working' ? res.work.cAcidAdd : res.cHNO3;
+  const cBase = state.work.addBaseCM;
+  const baseName = state.work.addBaseType === 'naoh' ? 'NaOH' : 'NH₃·H₂O';
+
+  if (targetPH < curPH) {
+    if (cAcid <= cT) {
+      box.innerHTML = `<div class="alert alert-danger" style="grid-column:span 2;">Không thể đạt pH = ${fmt(targetPH, 2)} vì nồng độ HNO₃ nguồn (${fmt(cAcid, 2)} M) thấp hơn [H⁺] mục tiêu (${fmt(cT, 2)} M). Hãy chọn HNO₃ đặc.</div>`;
+      return;
+    }
+    const vAcidNeed = (cT * curV - curNH) / (cAcid - cT);
+    const newV = curV + vAcidNeed;
+    box.innerHTML = `
+      <div class="gs-card is-primary" style="grid-column:span 2;">
+        <div>
+          <div class="subhead" style="color:var(--c-acid); margin-bottom:4px;">Hạ pH (${fmt(curPH, 3)} → ${fmt(targetPH, 2)}) bằng HNO₃ (${fmt(cAcid, 2)} M)</div>
+          <div class="gs-val num">Thêm +${fmt(vAcidNeed, 3)} mL <span style="font-size:13px; font-weight:600; color:var(--muted);">(${fmt(vAcidNeed*1000, 1)} µL)</span></div>
+          <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">Thể tích mới: <strong>${fmt(newV, 2)} mL</strong>${targetSol === 'working' ? ` · [Bi³⁺] mới: <strong>${fmt(res.work.nBi_mmol/newV*1000, 2)} mM</strong>` : ''}</div>
+        </div>
+        <div><button type="button" class="btn btn-primary btn-sm" onclick="applyGoalSeek('${targetSol}', 'acid', ${vAcidNeed})">Áp dụng thêm HNO₃</button></div>
+      </div>`;
+  } else {
+    const vWaterNeed = curNH > 0 ? (curNH / cT - curV) : NaN;
+    const newV_w = curV + vWaterNeed;
+
+    let vBaseNeed = NaN;
+    if (targetPH <= 6.5 && curNH > 0) {
+      vBaseNeed = (curNH - cT * curV) / (cBase + cT);
+    }
+    const newV_b = curV + vBaseNeed;
+
+    const optWater = Number.isFinite(vWaterNeed) && vWaterNeed > 0 ? `
+      <div class="gs-card">
+        <div>
+          <div class="subhead" style="color:var(--c-water); margin-bottom:4px;">Phương án 1 · Pha loãng bằng H₂O</div>
+          <div class="gs-val num">Thêm +${fmt(vWaterNeed, 2)} mL H₂O</div>
+          <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
+            V<sub>mới</sub> = <strong>${fmt(newV_w, 1)} mL</strong> (loãng ${fmt(newV_w/curV, 2)}×)
+            ${targetSol === 'working' ? ` · [Bi³⁺] giảm còn <strong>${fmt(res.work.nBi_mmol/newV_w*1000, 2)} mM</strong>` : ''}
+          </div>
+        </div>
+        <div><button type="button" class="btn btn-sm" onclick="applyGoalSeek('${targetSol}', 'water', ${vWaterNeed})">Áp dụng thêm nước</button></div>
+      </div>` : `<div class="gs-card"><span style="color:var(--muted);">Không thể dùng pha loãng nước để đạt pH này.</span></div>`;
+
+    const optBase = targetSol === 'working' && Number.isFinite(vBaseNeed) && vBaseNeed > 0 ? `
+      <div class="gs-card is-primary">
+        <div>
+          <div class="subhead" style="color:var(--accent); margin-bottom:4px;">Phương án 2 · Trung hòa bằng ${baseName} (${fmt(cBase, 2)} M)</div>
+          <div class="gs-val num">Thêm +${fmt(vBaseNeed, 3)} mL <span style="font-size:13px; font-weight:600; color:var(--muted);">(${fmt(vBaseNeed*1000, 0)} µL)</span></div>
+          <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
+            V<sub>mới</sub> = <strong>${fmt(newV_b, 2)} mL</strong> · [Bi³⁺] giữ ở <strong>${fmt(res.work.nBi_mmol/newV_b*1000, 2)} mM</strong>
+          </div>
+        </div>
+        <div><button type="button" class="btn btn-primary btn-sm" onclick="applyGoalSeek('working', 'base', ${vBaseNeed})">Áp dụng thêm ${baseName}</button></div>
+      </div>` : `
+      <div class="gs-card">
+        <div style="font-size:12.5px; color:var(--muted);">
+          ${targetSol !== 'working'
+            ? 'Trung hòa bằng bazơ chỉ áp dụng cho <strong>Dung dịch làm mẫu</strong> (không khuyến nghị thêm bazơ vào dung dịch nguồn Bi/V).'
+            : 'pH mục tiêu > 6.5 nằm gần hoặc vượt điểm trung hòa hoàn toàn HNO₃ (nguy cơ kết tủa).'}
+        </div>
+      </div>`;
+
+    box.innerHTML = optWater + optBase;
+  }
+}
+
+window.applyGoalSeek = function(sol, kind, delta_mL) {
+  if (!Number.isFinite(delta_mL) || delta_mL <= 0) return;
+  if (sol === 'working') {
+    if (kind === 'acid') {
+      const addVal = state.work.addAcidUnit === 'uL' ? delta_mL * 1000 : delta_mL;
+      state.work.addAcid = +(state.work.addAcid + addVal).toFixed(3);
+    } else if (kind === 'water') {
+      state.work.addWater = +(state.work.addWater + delta_mL).toFixed(2);
+    } else if (kind === 'base') {
+      const addVal = state.work.addBaseUnit === 'uL' ? delta_mL * 1000 : delta_mL;
+      state.work.addBase = +(state.work.addBase + addVal).toFixed(3);
+    }
+  } else if (sol === 'bi') {
+    if (kind === 'acid') state.bi.addAcid = +(state.bi.addAcid + delta_mL).toFixed(3);
+    if (kind === 'water') state.bi.addWater = +(state.bi.addWater + delta_mL).toFixed(2);
+  } else if (sol === 'v') {
+    if (kind === 'acid') state.v.addAcid = +(state.v.addAcid + delta_mL).toFixed(3);
+    if (kind === 'water') state.v.addWater = +(state.v.addWater + delta_mL).toFixed(2);
+  }
+  writeStateToDOM();
+  update();
+  showToast('Đã áp dụng lượng hóa chất mục tiêu.');
+};
+
+window.setGoalPH = function(val) {
+  $('gs-target-ph').value = val;
+  renderGoalSeek(lastCalc);
+};
+
+// ==================== MODULE 5: BATCH SWEEP & SVG CHARTS ====================
+function parseNumList(str) {
+  return str.split(/[,;\s]+/).map(s => parseFloat(s)).filter(n => Number.isFinite(n) && n >= 0);
+}
+
+function renderSweep(res) {
+  const isRxn = state.phMode === 'rxn';
+  $('ctrl-precursor').style.display = activeTab === 'precursor' ? '' : 'none';
+  $('ctrl-mo').style.display = activeTab === 'mo' ? '' : 'none';
+  $('ctrl-curve-water').style.display = activeTab === 'curve-water' ? '' : 'none';
+  $('ctrl-curve-acid').style.display = activeTab === 'curve-acid' ? '' : 'none';
+
+  const tableWrap = $('sweep-table-wrap');
+  const chartWrap = $('sweep-chart-wrap');
+
+  if (activeTab === 'precursor') {
+    tableWrap.style.display = '';
+    chartWrap.style.display = '';
+    const vals = parseNumList($('sweep-precursor-list').value);
+    $('sweep-thead').innerHTML = `<tr>
+      <th>V(Bi) = V(V) (mL)</th><th>H₂O tổng (mL)</th><th>V<sub>tổng</sub> (mL)</th>
+      <th>[Bi³⁺] (mM)</th><th>[V⁵⁺] (mM)</th><th>[H⁺] (M)</th><th>pH</th><th>V(Mo) cho ${fmt(state.work.moPct, 2)}% (µL)</th>
+    </tr>`;
+    const pts = [];
+    $('sweep-tbody').innerHTML = vals.map(v => {
+      const tmp = JSON.parse(JSON.stringify(state));
+      tmp.work.vbi = v; tmp.work.vv = v;
+      const r = computeAll(tmp);
+      const ph = isRxn ? r.work.phRxn : r.work.phNom;
+      const ch = isRxn ? r.work.cHRxn : r.work.cHNom;
+      const isCur = Math.abs(v - state.work.vbi) < 1e-4 && Math.abs(v - state.work.vv) < 1e-4;
+      pts.push({ x: v, y1: ph, y2: r.work.cBi_M * 1000 });
+      return `<tr class="${isCur ? 'row-highlight' : ''}">
+        <td>${fmt(v, 2)}${isCur ? ' · Hiện tại' : ''}</td>
+        <td>${fmt(state.work.vh2o + state.work.addWater, 1)}</td>
+        <td>${fmt(r.work.vTot, 2)}</td>
+        <td>${fmt(r.work.cBi_M * 1000, 3)}</td>
+        <td>${fmt(r.work.cV_M * 1000, 3)}</td>
+        <td>${fmt(ch, 4)}</td>
+        <td><strong>${fmt(ph, 3)}</strong></td>
+        <td>${fmt(r.work.vMo_uL, 2)}</td>
+      </tr>`;
+    }).join('');
+    drawDualChart(pts, 'V(Bi) = V(V) (mL)', 'pH dung dịch mẫu', '[Bi³⁺] (mM)', state.work.vbi, isRxn ? res.work.phRxn : res.work.phNom);
+  } else if (activeTab === 'mo') {
+    tableWrap.style.display = '';
+    chartWrap.style.display = 'none';
+    const vals = parseNumList($('sweep-mo-list').value);
+    $('sweep-thead').innerHTML = `<tr>
+      <th>% Pha tạp Mo (theo % at. Bi)</th><th>Thể tích dd Mo (µL)</th><th>Thể tích dd Mo (mL)</th>
+      <th>n(Mo) (mmol)</th><th>[Mo⁶⁺] trong mẫu (mM)</th><th>pH mẫu</th>
+    </tr>`;
+    $('sweep-tbody').innerHTML = vals.map(pct => {
+      const tmp = JSON.parse(JSON.stringify(state));
+      tmp.work.moPct = pct;
+      const r = computeAll(tmp);
+      const ph = isRxn ? r.work.phRxn : r.work.phNom;
+      const isCur = Math.abs(pct - state.work.moPct) < 1e-4;
+      return `<tr class="${isCur ? 'row-highlight' : ''}">
+        <td>${fmt(pct, 2)}%${isCur ? ' · Hiện tại' : ''}</td>
+        <td><strong>${fmt(r.work.vMo_uL, 2)}</strong></td>
+        <td>${fmt(r.work.vMo_mL, 4)}</td>
+        <td>${fmt(r.work.nMo_mmol, 4)}</td>
+        <td>${fmt(r.work.cMo_M * 1000, 4)}</td>
+        <td>${fmt(ph, 3)}</td>
+      </tr>`;
+    }).join('');
+  } else if (activeTab === 'curve-water') {
+    tableWrap.style.display = '';
+    chartWrap.style.display = '';
+    const maxW = Math.max(10, parseFloat($('sweep-water-max').value) || 150);
+    const steps = 15;
+    const pts = [];
+    const tableRows = [];
+    for (let i = 0; i <= steps; i++) {
+      const addW = (maxW * i) / steps;
+      const tmp = JSON.parse(JSON.stringify(state));
+      tmp.work.addWater = addW;
+      const r = computeAll(tmp);
+      const ph = isRxn ? r.work.phRxn : r.work.phNom;
+      pts.push({ x: addW, y1: ph, y2: r.work.cBi_M * 1000 });
+      if (i % 3 === 0 || i === steps) {
+        tableRows.push(`<tr><td>+${fmt(addW, 1)}</td><td>${fmt(r.work.vTot, 1)}</td><td>${fmt(r.work.cBi_M*1000, 2)}</td><td>${fmt(isRxn ? r.work.cHRxn : r.work.cHNom, 4)}</td><td><strong>${fmt(ph, 3)}</strong></td></tr>`);
+      }
+    }
+    $('sweep-thead').innerHTML = `<tr><th>H₂O thêm (mL)</th><th>V<sub>tổng</sub> (mL)</th><th>[Bi³⁺] (mM)</th><th>[H⁺] (M)</th><th>pH</th></tr>`;
+    $('sweep-tbody').innerHTML = tableRows.join('');
+    drawDualChart(pts, 'Lượng H₂O thêm vào mẫu (mL)', 'pH dung dịch mẫu', '[Bi³⁺] (mM)', state.work.addWater, isRxn ? res.work.phRxn : res.work.phNom);
+  } else if (activeTab === 'curve-acid') {
+    tableWrap.style.display = 'none';
+    chartWrap.style.display = '';
+    const maxV = Math.max(1, parseFloat($('sweep-ab-max').value) || 15);
+    const pts = [];
+    for (let i = -20; i <= 20; i++) {
+      const x = (maxV * i) / 20;
+      const tmp = JSON.parse(JSON.stringify(state));
+      tmp.work.addAcidUnit = 'mL';
+      tmp.work.addBaseUnit = 'mL';
+      if (x < 0) { tmp.work.addAcid = -x; tmp.work.addBase = 0; }
+      else { tmp.work.addAcid = 0; tmp.work.addBase = x; }
+      const r = computeAll(tmp);
+      const ph = isRxn ? r.work.phRxn : r.work.phNom;
+      pts.push({ x, y1: ph, y2: r.work.cBi_M * 1000 });
+    }
+    const curX = res.work.vBaseAdd_mL > 0 ? res.work.vBaseAdd_mL : -res.work.vAcidAdd_mL;
+    const baseName = state.work.addBaseType === 'naoh' ? 'NaOH' : 'NH₃';
+    drawDualChart(pts, `← Thêm HNO₃ (${fmt(res.work.cAcidAdd, 1)}M) [mL]  |  Thêm ${baseName} (${fmt(state.work.addBaseCM, 1)}M) [mL] →`, 'pH dung dịch mẫu', '[Bi³⁺] (mM)', curX, isRxn ? res.work.phRxn : res.work.phNom);
+  }
+}
+
+function drawDualChart(pts, xLabel, y1Label, y2Label, curX, curY1) {
+  const svg = $('sweep-svg');
+  if (!pts.length) { svg.innerHTML = ''; return; }
+  const W = 860, H = 310;
+  const pad = { l: 64, r: 68, t: 24, b: 48 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const xs = pts.map(p => p.x);
+  const y1s = pts.map(p => p.y1).filter(Number.isFinite);
+  const y2s = pts.map(p => p.y2).filter(Number.isFinite);
+  const minX = Math.min(...xs), maxX = Math.max(...xs) === minX ? minX + 1 : Math.max(...xs);
+  let minY1 = Math.min(...y1s), maxY1 = Math.max(...y1s);
+  if (maxY1 - minY1 < 0.1) { minY1 -= 0.1; maxY1 += 0.1; }
+  else { const d = (maxY1 - minY1) * 0.1; minY1 -= d; maxY1 += d; }
+
+  let minY2 = Math.min(...y2s), maxY2 = Math.max(...y2s);
+  if (maxY2 - minY2 < 0.5) { minY2 = Math.max(0, minY2 - 1); maxY2 += 1; }
+  else { const d = (maxY2 - minY2) * 0.1; minY2 = Math.max(0, minY2 - d); maxY2 += d; }
+
+  const sx = x => pad.l + ((x - minX) / (maxX - minX)) * pw;
+  const sy1 = y => pad.t + ph - ((y - minY1) / (maxY1 - minY1)) * ph;
+  const sy2 = y => pad.t + ph - ((y - minY2) / (maxY2 - minY2)) * ph;
+
+  // Palette: #0d7480 (teal pH), #b45309 (ochre [Bi3+]), #be123c (crimson current point) — ZERO violet
+  let out = '';
+  for (let i = 0; i <= 5; i++) {
+    const gy = pad.t + (ph * i) / 5;
+    const v1 = maxY1 - ((maxY1 - minY1) * i) / 5;
+    const v2 = maxY2 - ((maxY2 - minY2) * i) / 5;
+    out += `<line x1="${pad.l}" y1="${gy}" x2="${W - pad.r}" y2="${gy}" stroke="#e6ecef" stroke-width="1"/>`;
+    out += `<text x="${pad.l - 8}" y="${gy + 4}" text-anchor="end" font-size="11" fill="#0d7480" font-weight="600">${v1.toFixed(2)}</text>`;
+    out += `<text x="${W - pad.r + 8}" y="${gy + 4}" text-anchor="start" font-size="11" fill="#b45309" font-weight="600">${v2.toFixed(1)}</text>`;
+  }
+  for (let i = 0; i <= 5; i++) {
+    const gx = pad.l + (pw * i) / 5;
+    const vx = minX + ((maxX - minX) * i) / 5;
+    out += `<line x1="${gx}" y1="${pad.t}" x2="${gx}" y2="${H - pad.b}" stroke="#f2f5f7" stroke-width="1"/>`;
+    out += `<text x="${gx}" y="${H - pad.b + 16}" text-anchor="middle" font-size="11" fill="#5d6b72">${vx.toFixed(1)}</text>`;
+  }
+
+  if (minX < 0 && maxX > 0) {
+    const zx = sx(0);
+    out += `<line x1="${zx}" y1="${pad.t}" x2="${zx}" y2="${H - pad.b}" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.2"/>`;
+  }
+
+  out += `<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="#b8c7ce" stroke-width="1.2"/>`;
+
+  const d2 = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(p.x).toFixed(1)},${sy2(p.y2).toFixed(1)}`).join(' ');
+  out += `<path d="${d2}" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="6 4"/>`;
+
+  const d1 = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(p.x).toFixed(1)},${sy1(p.y1).toFixed(1)}`).join(' ');
+  out += `<path d="${d1}" fill="none" stroke="#0d7480" stroke-width="2.6"/>`;
+
+  if (pts.length <= 16) {
+    pts.forEach(p => {
+      out += `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy1(p.y1).toFixed(1)}" r="3.2" fill="#0d7480"/>`;
+    });
+  }
+
+  if (Number.isFinite(curX) && Number.isFinite(curY1) && curX >= minX && curX <= maxX) {
+    const cx = sx(curX), cy = sy1(curY1);
+    const anchorRight = cx > W - pad.r - 150;
+    const lx = anchorRight ? cx - 10 : cx + 10;
+    const anchor = anchorRight ? 'end' : 'start';
+    out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="#be123c" stroke="#ffffff" stroke-width="2"/>`;
+    out += `<text x="${lx.toFixed(1)}" y="${Math.max(pad.t + 16, cy - 10).toFixed(1)}" text-anchor="${anchor}" font-size="11.5" font-weight="700" fill="#be123c" style="paint-order:stroke; stroke:#ffffff; stroke-width:4px; stroke-linejoin:round;">Hiện tại (pH=${curY1.toFixed(2)})</text>`;
+  }
+
+  out += `<text x="${pad.l + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="12" font-weight="700" fill="#1f3038">${xLabel}</text>`;
+  out += `<text x="16" y="${pad.t + ph / 2}" text-anchor="middle" font-size="12" font-weight="700" fill="#0d7480" transform="rotate(-90 16 ${pad.t + ph / 2})">${y1Label}</text>`;
+  out += `<text x="${W - 14}" y="${pad.t + ph / 2}" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309" transform="rotate(90 ${W - 14} ${pad.t + ph / 2})">${y2Label}</text>`;
+
+  out += `<line x1="${pad.l + 12}" y1="${pad.t + 12}" x2="${pad.l + 32}" y2="${pad.t + 12}" stroke="#0d7480" stroke-width="2.6"/>`;
+  out += `<text x="${pad.l + 38}" y="${pad.t + 16}" font-size="11" font-weight="600" fill="#1f3038">pH</text>`;
+  out += `<line x1="${pad.l + 70}" y1="${pad.t + 12}" x2="${pad.l + 90}" y2="${pad.t + 12}" stroke="#b45309" stroke-width="2" stroke-dasharray="5 3"/>`;
+  out += `<text x="${pad.l + 96}" y="${pad.t + 16}" font-size="11" font-weight="600" fill="#1f3038">[Bi³⁺] (mM)</text>`;
+
+  svg.innerHTML = out;
+}
+
+// ==================== ACTIONS ====================
+window.scaleStock = function(which, targetVol) {
+  if (which === 'bi') {
+    const cur = state.bi.vacid + state.bi.vwater;
+    if (cur <= 0) return;
+    const f = targetVol / cur;
+    state.bi.m = +(state.bi.m * f).toFixed(4);
+    state.bi.vacid = +(state.bi.vacid * f).toFixed(3);
+    state.bi.vwater = +(state.bi.vwater * f).toFixed(3);
+  } else if (which === 'v') {
+    const cur = state.v.vacid + state.v.vwater;
+    if (cur <= 0) return;
+    const f = targetVol / cur;
+    state.v.m = +(state.v.m * f).toFixed(4);
+    state.v.vacid = +(state.v.vacid * f).toFixed(3);
+    state.v.vwater = +(state.v.vwater * f).toFixed(3);
+  } else if (which === 'mo') {
+    const cur = state.mo.vwater;
+    if (cur <= 0) return;
+    const f = targetVol / cur;
+    state.mo.m = +(state.mo.m * f).toFixed(4);
+    state.mo.vwater = +(state.mo.vwater * f).toFixed(2);
+  }
+  writeStateToDOM();
+  update();
+  showToast(`Đã quy đổi thể tích nguồn ${which.toUpperCase()} về ${targetVol} mL.`);
+};
+
+window.resetStockAdj = function(which) {
+  if (which === 'bi') { state.bi.addAcid = 0; state.bi.addWater = 0; }
+  if (which === 'v') { state.v.addAcid = 0; state.v.addWater = 0; }
+  if (which === 'mo') { state.mo.addWater = 0; }
+  writeStateToDOM();
+  update();
+};
+
+window.setBaseCM = function(cm) { state.work.addBaseCM = cm; writeStateToDOM(); update(); };
+window.setBaseNH325 = function() { state.work.addBaseType = 'nh3'; state.work.addBaseCM = 13.4; writeStateToDOM(); update(); };
+
+// ==================== EVENT BINDINGS ====================
+function bindNum(id, setter, rangeId) {
+  const el = $(id);
+  el.addEventListener('input', () => {
+    const val = Math.max(0, parseFloat(el.value) || 0);
+    setter(val);
+    if (rangeId) $(rangeId).value = Math.min(Number($(rangeId).max), val);
+    update();
+  });
+  if (rangeId) {
+    const r = $(rangeId);
+    r.addEventListener('input', () => {
+      const val = parseFloat(r.value) || 0;
+      setter(val);
+      el.value = val;
+      update();
+    });
+  }
+}
+
+$('hno3-preset').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (v === '65') { state.hno3W = 65; state.hno3D = 1.39; }
+  else if (v === '67') { state.hno3W = 67; state.hno3D = 1.41; }
+  else if (v === '68') { state.hno3W = 68; state.hno3D = 1.41; }
+  writeStateToDOM(); update();
+});
+bindNum('hno3-w', v => { state.hno3W = v; $('hno3-preset').value = 'custom'; });
+bindNum('hno3-d', v => { state.hno3D = v; $('hno3-preset').value = 'custom'; });
+$('btn-toggle-mm').addEventListener('click', () => {
+  const p = $('mm-panel');
+  p.style.display = p.style.display === 'none' ? '' : 'none';
+});
+bindNum('mm-bi2o3', v => state.mm.bi2o3 = v || 1);
+bindNum('mm-v2o5', v => state.mm.v2o5 = v || 1);
+bindNum('mm-hno3', v => state.mm.hno3 = v || 1);
+bindNum('mm-mo', v => state.mm.mo = v || 1);
+
+document.querySelectorAll('#seg-phmode button').forEach(btn => {
+  btn.addEventListener('click', () => { state.phMode = btn.dataset.val; writeStateToDOM(); update(); });
+});
+
+bindNum('bi-m', v => state.bi.m = v);
+bindNum('bi-vacid', v => state.bi.vacid = v);
+bindNum('bi-vwater', v => state.bi.vwater = v);
+bindNum('bi-add-acid', v => state.bi.addAcid = v, 'bi-add-acid-r');
+bindNum('bi-add-water', v => state.bi.addWater = v, 'bi-add-water-r');
+
+bindNum('v-m', v => state.v.m = v);
+bindNum('v-vacid', v => state.v.vacid = v);
+bindNum('v-vwater', v => state.v.vwater = v);
+bindNum('v-add-acid', v => state.v.addAcid = v, 'v-add-acid-r');
+bindNum('v-add-water', v => state.v.addWater = v, 'v-add-water-r');
+
+bindNum('mo-m', v => state.mo.m = v);
+bindNum('mo-vwater', v => state.mo.vwater = v);
+bindNum('mo-add-water', v => state.mo.addWater = v, 'mo-add-water-r');
+
+bindNum('w-vbi', v => {
+  state.work.vbi = v;
+  if (state.work.lockBiV) { state.work.vv = v; $('w-vv').value = v; $('w-vv-r').value = Math.min(30, v); }
+}, 'w-vbi-r');
+bindNum('w-vv', v => {
+  state.work.vv = v;
+  if (state.work.lockBiV) { state.work.vbi = v; $('w-vbi').value = v; $('w-vbi-r').value = Math.min(30, v); }
+}, 'w-vv-r');
+bindNum('w-vh2o', v => state.work.vh2o = v, 'w-vh2o-r');
+bindNum('w-mo-pct', v => state.work.moPct = v, 'w-mo-pct-r');
+
+$('w-mo-ul').addEventListener('input', () => {
+  const ul = Math.max(0, parseFloat($('w-mo-ul').value) || 0);
+  const res = computeAll(state);
+  const nBi_mmol = state.work.vbi * res.bi.cBi;
+  if (nBi_mmol > 0 && res.mo.cMo > 0) {
+    const nMo_mmol = (ul / 1000) * res.mo.cMo;
+    state.work.moPct = +(nMo_mmol / nBi_mmol * 100).toFixed(4);
+    $('w-mo-pct').value = state.work.moPct;
+    $('w-mo-pct-r').value = Math.min(10, state.work.moPct);
+    update();
+  }
+});
+
+bindNum('w-add-acid', v => state.work.addAcid = v, 'w-add-acid-r');
+$('w-add-acid-unit').addEventListener('change', (e) => {
+  const next = e.target.value;
+  if (next !== state.work.addAcidUnit) {
+    state.work.addAcid = next === 'uL' ? +(state.work.addAcid * 1000).toFixed(1) : +(state.work.addAcid / 1000).toFixed(4);
+    state.work.addAcidUnit = next;
+    writeStateToDOM(); update();
+  }
+});
+$('w-add-acid-src').addEventListener('change', (e) => { state.work.addAcidSrc = e.target.value; writeStateToDOM(); update(); });
+bindNum('w-add-acid-cm', v => state.work.addAcidCM = v || 0.001);
+
+bindNum('w-add-base', v => state.work.addBase = v, 'w-add-base-r');
+$('w-add-base-unit').addEventListener('change', (e) => {
+  const next = e.target.value;
+  if (next !== state.work.addBaseUnit) {
+    state.work.addBase = next === 'uL' ? +(state.work.addBase * 1000).toFixed(1) : +(state.work.addBase / 1000).toFixed(4);
+    state.work.addBaseUnit = next;
+    writeStateToDOM(); update();
+  }
+});
+$('w-add-base-type').addEventListener('change', (e) => { state.work.addBaseType = e.target.value; update(); });
+bindNum('w-add-base-cm', v => state.work.addBaseCM = v || 0.001);
+bindNum('w-add-water', v => state.work.addWater = v, 'w-add-water-r');
+
+$('chk-lock-biv').addEventListener('change', (e) => { state.work.lockBiV = e.target.checked; });
+$('chk-include-mo-vol').addEventListener('change', (e) => { state.work.includeMoVol = e.target.checked; update(); });
+$('btn-reset-work-adj').addEventListener('click', () => {
+  state.work.addAcid = 0; state.work.addBase = 0; state.work.addWater = 0;
+  writeStateToDOM(); update();
+  showToast('Đã xóa phần acid, bazơ và nước thêm vào mẫu.');
+});
+
+$('gs-target-sol').addEventListener('change', () => renderGoalSeek(lastCalc));
+$('gs-target-ph').addEventListener('input', () => renderGoalSeek(lastCalc));
+
+document.querySelectorAll('#sweep-tabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('#sweep-tabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderSweep(lastCalc);
+  });
+});
+$('sweep-precursor-list').addEventListener('input', () => renderSweep(lastCalc));
+$('sweep-mo-list').addEventListener('input', () => renderSweep(lastCalc));
+$('sweep-water-max').addEventListener('input', () => renderSweep(lastCalc));
+$('sweep-ab-max').addEventListener('input', () => renderSweep(lastCalc));
+
+// ==================== SECTION 06: EXPERIMENT LOG & EXCEL COPY ====================
+const LOG_STORAGE_KEY = 'bivo4_pha_chat_log_v1';
+let experimentLog = [];
+try {
+  experimentLog = JSON.parse(localStorage.getItem(LOG_STORAGE_KEY) || '[]');
+} catch (e) { experimentLog = []; }
+
+const EXCEL_HEADERS = [
+  'Mã mẫu', 'Thời gian', 'HNO3 (%)',
+  'Bi nguồn (g / mL acid / mL H2O)', 'V nguồn (g / mL acid / mL H2O)',
+  'V(Bi) (mL)', 'V(V) (mL)', 'H2O nền (mL)', '% Mo', 'V(Mo) (µL)',
+  '+HNO3 mẫu (mL)', '+Bazơ mẫu', '+H2O mẫu (mL)',
+  'V_tổng (mL)', '[Bi3+] (mM)', '[V5+] (mM)', '[Mo6+] (mM)',
+  '[H+] sau pư (M)', 'pH sau pư', 'pH danh nghĩa', 'Ghi chú'
+];
+
+function saveLogStorage() {
+  localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(experimentLog));
+}
+
+function logEntryToCells(e) {
+  return [
+    e.code, e.time, e.hno3W,
+    e.biStockStr, e.vStockStr,
+    e.vbi, e.vv, e.vh2o, e.moPct, e.vMo_uL,
+    e.addAcid_mL, e.addBaseStr, e.addWater_mL,
+    e.vTot, e.cBi_mM, e.cV_mM, e.cMo_mM,
+    e.cH_rxn, e.ph_rxn, e.ph_nom, e.note
+  ];
+}
+
+function copyTextToClipboard(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+  } else {
+    fallbackCopy(text, msg);
+  }
+}
+
+function fallbackCopy(text, msg) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast(msg); } catch (e) { showToast('Không thể copy tự động.'); }
+  document.body.removeChild(ta);
+}
+
+function recordCurrentSample() {
+  const r = lastCalc;
+  const st = JSON.parse(JSON.stringify(state));
+  const nextNum = experimentLog.length + 1;
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const baseStr = r.work.vBaseAdd_mL > 0
+    ? `${fmt(r.work.vBaseAdd_mL, 3)} mL ${st.work.addBaseType === 'naoh' ? 'NaOH' : 'NH3'} ${fmt(st.work.addBaseCM, 1)}M`
+    : '0';
+
+  const entry = {
+    id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    selected: true,
+    code: `M${nextNum}`,
+    time: timeStr,
+    hno3W: `${st.hno3W}% (d=${st.hno3D})`,
+    biStockStr: `${st.bi.m}g / ${fmt(st.bi.vacid + st.bi.addAcid, 1)}mL / ${fmt(st.bi.vwater + st.bi.addWater, 1)}mL`,
+    vStockStr: `${st.v.m}g / ${fmt(st.v.vacid + st.v.addAcid, 1)}mL / ${fmt(st.v.vwater + st.v.addWater, 1)}mL`,
+    vbi: fmt(st.work.vbi, 2),
+    vv: fmt(st.work.vv, 2),
+    vh2o: fmt(st.work.vh2o, 1),
+    moPct: fmt(st.work.moPct, 2),
+    vMo_uL: fmt(r.work.vMo_uL, 2),
+    addAcid_mL: fmt(r.work.vAcidAdd_mL, 3),
+    addBaseStr: baseStr,
+    addWater_mL: fmt(st.work.addWater, 1),
+    vTot: fmt(r.work.vTot, 2),
+    cBi_mM: fmt(r.work.cBi_M * 1000, 3),
+    cV_mM: fmt(r.work.cV_M * 1000, 3),
+    cMo_mM: fmt(r.work.cMo_M * 1000, 4),
+    cH_rxn: r.work.cHRxn >= 1e-4 ? fmt(r.work.cHRxn, 4) : r.work.cHRxn.toExponential(2),
+    ph_rxn: fmt(r.work.phRxn, 3),
+    ph_nom: fmt(r.work.phNom, 3),
+    note: '',
+    snapshot: st
+  };
+  experimentLog.push(entry);
+  saveLogStorage();
+  renderLogTable();
+  showToast(`Đã ghi mẫu ${entry.code} (pH ${entry.ph_rxn} · ${entry.vTot} mL) vào bảng Excel.`);
+}
+
+function renderLogTable() {
+  $('fab-count').textContent = experimentLog.length;
+  const emptyEl = $('log-empty');
+  const wrapEl = $('log-table-wrap');
+  if (!experimentLog.length) {
+    emptyEl.style.display = '';
+    wrapEl.style.display = 'none';
+    $('chk-log-all').checked = false;
+    return;
+  }
+  emptyEl.style.display = 'none';
+  wrapEl.style.display = '';
+  $('chk-log-all').checked = experimentLog.every(e => e.selected);
+
+  $('log-tbody').innerHTML = experimentLog.map((e, idx) => `
+    <tr>
+      <td class="no-print" style="text-align:center;"><input type="checkbox" ${e.selected ? 'checked' : ''} onchange="toggleLogSelect(${idx}, this.checked)" aria-label="Chọn mẫu ${e.code}" /></td>
+      <td><input type="text" class="log-input" value="${e.code.replace(/"/g, '&quot;')}" onchange="editLogField(${idx}, 'code', this.value)" style="font-weight:700; width:64px;" /></td>
+      <td style="color:var(--muted);">${e.time}</td>
+      <td>${e.hno3W}</td>
+      <td style="text-align:left; font-size:11.5px;">${e.biStockStr}</td>
+      <td style="text-align:left; font-size:11.5px;">${e.vStockStr}</td>
+      <td>${e.vbi}</td>
+      <td>${e.vv}</td>
+      <td>${e.vh2o}</td>
+      <td>${e.moPct}</td>
+      <td>${e.vMo_uL}</td>
+      <td>${e.addAcid_mL}</td>
+      <td>${e.addBaseStr}</td>
+      <td>${e.addWater_mL}</td>
+      <td><strong>${e.vTot}</strong></td>
+      <td>${e.cBi_mM}</td>
+      <td>${e.cV_mM}</td>
+      <td>${e.cMo_mM}</td>
+      <td>${e.cH_rxn}</td>
+      <td style="color:var(--accent); font-weight:800;">${e.ph_rxn}</td>
+      <td>${e.ph_nom}</td>
+      <td><input type="text" class="log-input" placeholder="Ghi chú..." value="${(e.note || '').replace(/"/g, '&quot;')}" onchange="editLogField(${idx}, 'note', this.value)" style="width:120px;" /></td>
+      <td class="no-print">
+        <div class="log-actions">
+          <button type="button" class="btn btn-sm" onclick="copyRowTSV(${idx})" title="Copy hàng này dán vào Excel">Copy hàng</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="loadLogRow(${idx})" title="Nạp lại thông số mẫu này">Nạp lại</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="deleteLogRow(${idx})" title="Xóa hàng" style="color:var(--c-acid);">×</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+window.toggleLogSelect = function(idx, checked) {
+  if (experimentLog[idx]) {
+    experimentLog[idx].selected = checked;
+    saveLogStorage();
+    $('chk-log-all').checked = experimentLog.every(e => e.selected);
+  }
+};
+
+window.editLogField = function(idx, field, val) {
+  if (experimentLog[idx]) {
+    experimentLog[idx][field] = val;
+    saveLogStorage();
+  }
+};
+
+window.copyRowTSV = function(idx) {
+  const e = experimentLog[idx];
+  if (!e) return;
+  const withHeader = $('chk-copy-with-header').checked;
+  const lines = [];
+  if (withHeader) lines.push(EXCEL_HEADERS.join('\t'));
+  lines.push(logEntryToCells(e).join('\t'));
+  copyTextToClipboard(lines.join('\r\n'), `Đã copy hàng ${e.code} (dán Ctrl+V thẳng vào Excel).`);
+};
+
+window.loadLogRow = function(idx) {
+  const e = experimentLog[idx];
+  if (!e || !e.snapshot) return;
+  state = JSON.parse(JSON.stringify(e.snapshot));
+  writeStateToDOM();
+  update();
+  showToast(`Đã nạp lại thông số mẫu ${e.code}.`);
+};
+
+window.deleteLogRow = function(idx) {
+  experimentLog.splice(idx, 1);
+  saveLogStorage();
+  renderLogTable();
+};
+
+$('btn-done-log').addEventListener('click', recordCurrentSample);
+$('btn-jump-log').addEventListener('click', () => {
+  $('sec-log').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('chk-log-all').addEventListener('change', (e) => {
+  experimentLog.forEach(item => item.selected = e.target.checked);
+  saveLogStorage();
+  renderLogTable();
+});
+$('btn-copy-all-excel').addEventListener('click', () => {
+  if (!experimentLog.length) { showToast('Bảng sổ mẫu đang trống.'); return; }
+  const lines = [EXCEL_HEADERS.join('\t'), ...experimentLog.map(e => logEntryToCells(e).join('\t'))];
+  copyTextToClipboard(lines.join('\r\n'), `Đã copy cả bảng (${experimentLog.length} mẫu) — dán Ctrl+V thẳng vào Excel.`);
+});
+$('btn-copy-sel-excel').addEventListener('click', () => {
+  const sel = experimentLog.filter(e => e.selected);
+  if (!sel.length) { showToast('Hãy tích chọn ít nhất 1 hàng.'); return; }
+  const lines = [EXCEL_HEADERS.join('\t'), ...sel.map(e => logEntryToCells(e).join('\t'))];
+  copyTextToClipboard(lines.join('\r\n'), `Đã copy ${sel.length} hàng đã chọn (kèm tiêu đề) cho Excel.`);
+});
+$('btn-export-log-csv').addEventListener('click', () => {
+  if (!experimentLog.length) { showToast('Bảng sổ mẫu đang trống.'); return; }
+  const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+  const lines = [EXCEL_HEADERS.map(esc).join(','), ...experimentLog.map(e => logEntryToCells(e).map(esc).join(','))];
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `so_ghi_mau_BiVMo_${experimentLog.length}mau.csv`;
+  a.click();
+  showToast(`Đã xuất CSV sổ mẫu (${experimentLog.length} mẫu).`);
+});
+$('btn-clear-log').addEventListener('click', () => {
+  if (!experimentLog.length) return;
+  if (confirm(`Xóa toàn bộ ${experimentLog.length} mẫu trong bảng sổ ghi?`)) {
+    experimentLog = [];
+    saveLogStorage();
+    renderLogTable();
+    showToast('Đã xóa toàn bộ sổ ghi mẫu.');
+  }
+});
+
+// Init
+writeStateToDOM();
+update();
+renderLogTable();
+</script>
+</body>
+</html>
